@@ -59,6 +59,9 @@ h1{font-family:var(--display);font-weight:700;font-size:clamp(44px,7vw,84px);lin
 .key i.ring{background:none!important;border:1.5px solid var(--ink)}
 .tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--hair);padding:8px 10px;font-size:13px;line-height:1.4;opacity:0;transition:opacity .12s;max-width:240px;z-index:2}
 .tip strong{display:block;font-weight:600}
+.play{position:absolute;z-index:3;width:34px;height:34px;border-radius:50%;border:1px solid var(--hair);background:var(--bg);color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0}
+.play[hidden]{display:none}
+.play svg{width:13px;height:13px;fill:currentColor}
 .tip .nm{display:block;font:600 15px/1.3 var(--serif);margin-bottom:2px}
 .interlude{position:relative;z-index:1;background:var(--bg);pointer-events:auto;border-bottom:1px solid var(--hair)}
 .interlude .band{border-top:0}
@@ -211,6 +214,7 @@ html[dir=rtl] .stripax span:last-child{transform:translateX(100%)}
   <div class="sticky">
     <canvas id="c" role="img" aria-label="Each dot is one person shot in Israel between July 2024 and June 2026."></canvas>
     <div class="tip sans" id="tip"></div>
+    <button class="play" id="play" type="button" hidden></button>
   </div>
   <div class="steps">
     <section class="step hero" data-step="field"><div class="card">
@@ -228,6 +232,7 @@ html[dir=rtl] .stripax span:last-child{transform:translateX(100%)}
     <section class="step" data-step="all" id="wounded" data-chapter="The wounded"><div class="card"><p>Because the dead are not most of the people who were shot.</p><p>For every person killed, <b data-k="ratioWords"></b> more were hit by gunfire and lived: <b data-k="wounded"></b> people, the most seriously hurt closest to the dead.</p></div></section>
     <section class="step" data-step="map" id="where" data-chapter="Where"><div class="card"><p>On the map, the dots gather in Arab towns and mixed cities. Where the victim's community was reported, <b data-k="arabShare"></b> were Arab citizens.</p><p>Each cluster is one town: the dead at its core, the wounded around them.</p></div></section>
     <section class="step" data-step="mapW"><div class="card"><p>Take away the dead and most of each cluster remains.</p><p>In <b data-k="topWTown"></b>, <b data-k="topWw"></b> of the <b data-k="topWn"></b> people shot survived.</p></div></section>
+    <section class="step" data-step="mapPlay"><div class="card"><p>Now the same map, week by week, from July 2024 to June 2026. Each person appears in the week they were shot and stays there; the newest glow brightest.</p><p>The clusters fill in town after town, week after week. <span class="hov">Use the button to pause or replay, or drag</span><span class="tap">Tap the button to pause or replay, or tap</span> along the weeks at the bottom to move through time.</p></div></section>
     <section class="step" data-step="time" id="when" data-chapter="When"><div class="card"><p>Spread across the two years, the shootings never stop. <span class="wide">Each column is one week: the wounded above the line, the dead below it.</span><span class="upright">Each row is one week: the wounded right of the line, the dead left of it.</span></p><p data-k="peakSentence"></p><p>In 2025, someone was shot on <b data-k="days2025"></b> of the year's 365 days.</p></div></section>
     <section class="step" data-step="severity" id="who" data-chapter="Who"><div class="card"><p>Of the <b data-k="wounded"></b> who survived, <b data-k="severe"></b> were listed in serious condition, <b data-k="moderate"></b> in moderate condition and <b data-k="light"></b> as lightly hurt.</p><p>Serious gunshot wounds often mean damage that lasts: paralysis, amputation, years of rehabilitation.</p></div></section>
     <section class="step" data-step="named"><div class="card"><p>And here the record goes quiet. Only <b data-k="namedW"></b> of the <b data-k="wounded"></b> wounded, <b data-k="pctNamedW"></b>, were named in any report.</p><p>The hollow dots are the people the news never identified. Most woundings were reported by a single outlet, once: <b data-k="singleW"></b> of them, against <b data-k="singleK"></b> of killings.</p></div></section>
@@ -333,6 +338,8 @@ const STR_EN = {
   nWounded: n => `${n} wounded`,
   survivedOf: (w, n) => `${w} of ${n} survived`,
   nShot: n => `${n} shot`,
+  soFar: (n, k) => `${n} shot so far · ${k} killed`,
+  playLabel: {play: 'Play', pause: 'Pause', replay: 'Replay'},
   unplacedShort: n => `No town on map (${n})`,
   unplacedLong: n => `Town not recorded, or outside this map (${n})`,
   geo: {},
@@ -712,6 +719,7 @@ const LAYOUTS = {
   },
   map() { return mapLayout({}); },
   mapW() { return mapLayout({fadeKilled: true}); },
+  mapPlay() { return mapLayout({timeline: true}); },
   women() { return mapLayout({women: true}); },
   end() { return mapLayout({quiet: true}); },
 };
@@ -896,13 +904,15 @@ function severityBlocks(byName) {
 
 const MAP = {lng0: 34.25, lng1: 35.75, lat0: 30.95, lat1: 33.3};
 const inFrame = l => l.lat >= MAP.lat0 && l.lat <= MAP.lat1 && l.lng >= MAP.lng0 && l.lng <= MAP.lng1;
-function mapLayout({fadeKilled, women, quiet}) {
+function mapLayout({fadeKilled, women, quiet, timeline}) {
   // the map never mirrors, so in a right-to-left page it moves itself into the mirrored chart area
   const R0 = region(), R = RTL && !narrow() ? {...R0, x: W - R0.x - R0.w} : R0, L = data.localities, {lng0, lng1, lat0, lat1} = MAP;
   const kx = Math.cos(31.5 * Math.PI / 180);
   const labelRoom = W < 520 ? 70 : 150;
   // wide: the full height, centred right of the cards, the sea and neighbours filling the sides; narrow: the whole screen
-  const top = narrow() ? R.y : H * .03, tall = narrow() ? R.h : H * .94;
+  // over time, the week strip takes a band of its own under the map
+  const band = timeline ? Math.min(70, H * .12) : 0;
+  const top = narrow() ? R.y : H * .03, tall = (narrow() ? R.h : H * .94) - band;
   const s = W >= 900 ? tall / (lat1 - lat0) : Math.min((W - 16) / ((lng1 - lng0) * kx), tall / (lat1 - lat0));
   const ox = (W >= 900 ? R.x + R.w / 2 : W / 2) - (35.0 - lng0) * kx * s, oy = top + (tall - (lat1 - lat0) * s) / 2;
   const proj = (lng, lat) => [ox + (lng - lng0) * kx * s, oy + (lat1 - lat) * s];
@@ -912,6 +922,7 @@ function mapLayout({fadeKilled, women, quiet}) {
   const fpWoman = p => p.v.g === 'f' && (p.v.r === 'family' || p.v.r === 'partner');
   const style = p => {
     if (women) return p.v.g === 'f' ? (fpWoman(p) ? {a: 1, r: r * 2.4} : {a: .45, r}) : {a: .05, r};
+    if (timeline && (p.v.l == null || !inFrame(L[p.v.l]))) return {a: 0, r};
     return {a: fadeKilled && p.v.s === 'K' ? .1 : 1, r};
   };
   const T = new Map();
@@ -927,7 +938,7 @@ function mapLayout({fadeKilled, women, quiet}) {
   const ucols = 14, lean = narrow() || RTL, ux = lean ? R.x : R.x + R.w - ucols * r * 2.4;
   const uy = R.y + R.h - 8;
   unplaced.forEach((p, i) => { const st = style(p); T.set(p, {x: ux + (i % ucols) * r * 2.4 + r, y: uy - Math.floor(i / ucols) * r * 2.4, f: 1, ...st, a: Math.min(st.a, .55), r}); });
-  const highlight = women || quiet ? [] : fadeKilled ? S.towns.slice().sort((a, b) => b.w - a.w).slice(0, 5) : S.towns.slice(0, 6);
+  const highlight = women || quiet || timeline ? [] : fadeKilled ? S.towns.slice().sort((a, b) => b.w - a.w).slice(0, 5) : S.towns.slice(0, 6);
   const labels = highlight.map(t => {
     const [x, y] = proj(L[t.l].lng, L[t.l].lat);
     return {x, y, side: L[t.l].lng < 35.0 ? -1 : 1, text: t.name, sub: fadeKilled ? tr('survivedOf', t.w, t.n) : tr('nShot', t.n)};
@@ -939,7 +950,7 @@ function mapLayout({fadeKilled, women, quiet}) {
   return {T, stagger: p => p.rnd * 900, duration: 1400, paint: (g, pal) => {
     paintLand(g, pal, proj, s);
     g.font = `400 12px ${SANS}`; g.fillStyle = pal.muted; g.textAlign = lean ? 'left' : 'right';
-    if (unplaced.length) g.fillText(W < 520 ? tr('unplacedShort', unplaced.length) : tr('unplacedLong', unplaced.length), lean ? R.x : R.x + R.w, uy - Math.ceil(unplaced.length / ucols) * r * 2.4 - 6);
+    if (unplaced.length && !timeline) g.fillText(W < 520 ? tr('unplacedShort', unplaced.length) : tr('unplacedLong', unplaced.length), lean ? R.x : R.x + R.w, uy - Math.ceil(unplaced.length / ucols) * r * 2.4 - 6);
     labels.forEach(l => {
       g.font = `600 13px ${SANS}`; const tw = Math.max(g.measureText(l.text).width, g.measureText(l.sub).width + 2);
       const tx = l.side < 0 ? Math.max(6 + tw, l.x - labelRoom + 10) : Math.min(W - 6 - tw, l.x + labelRoom - 10);
@@ -948,8 +959,80 @@ function mapLayout({fadeKilled, women, quiet}) {
       g.fillStyle = pal.ink; g.font = `600 13px ${SANS}`; g.fillText(l.text, tx, l.ly + 4);
       g.fillStyle = pal.muted; g.font = `400 12px ${SANS}`; g.fillText(l.sub, tx, l.ly + 19);
     });
-  }};
+    if (timeline) paintTimeline(g, pal, R, top + tall + band - 18);
+  }, ...(timeline ? {mod: playMod, live: true, until: () => Infinity} : {})};
 }
+
+// ---------- the map over time ----------
+// two years play in 22 seconds; each person appears in the week they were shot, the last three weeks glowing
+const PLAY_MS = 22000, GLOW = 21;
+let play = null, dotMod = null, scrubbing = false;
+const playBtn = document.getElementById('play');
+function startPlay() {
+  const days = Math.round((new Date(data.meta.end + 'T00:00:00Z') - new Date(data.meta.start + 'T00:00:00Z')) / DAY) + 1, n = Math.ceil(days / 7);
+  const wk = Array.from({length: n}, () => ({k: 0, w: 0})), byDay = new Array(days).fill(null).map(() => ({k: 0, w: 0}));
+  data.victims.forEach(v => { if (v.d < 0 || v.d >= days) return; const s = v.s === 'K' ? 'k' : 'w'; wk[Math.floor(v.d / 7)][s]++; byDay[v.d][s]++; });
+  let k = 0, w = 0;
+  const cum = byDay.map(c => ({k: k += c.k, w: w += c.w}));
+  play = {days, wk, cum, max: Math.max(...wk.map(c => c.k + c.w)), day: reduced ? days : 0, playing: !reduced, last: performance.now(), strip: null};
+  syncPlay();
+}
+function playMod(p) {
+  const age = play.day - p.v.d;
+  if (age < 0) return null;
+  const glow = Math.max(0, 1 - age / GLOW);
+  return {a: .55 + .45 * glow, r: 1 + 1.3 * glow};
+}
+function advancePlay(now) {
+  if (play.playing) {
+    play.day = Math.min(play.days, play.day + Math.max(0, now - play.last) * play.days / PLAY_MS);
+    if (play.day >= play.days) { play.playing = false; syncPlay(); }
+  }
+  play.last = now;
+}
+const ICONS = {pause: '<svg viewBox="0 0 12 12"><rect x="2" y="1" width="3" height="10"/><rect x="7" y="1" width="3" height="10"/></svg>',
+  play: '<svg viewBox="0 0 12 12"><path d="M3 1l8 5-8 5z"/></svg>',
+  replay: '<svg viewBox="0 0 12 12"><path d="M6 2a4 4 0 1 0 4 4H8.5A2.5 2.5 0 1 1 6 3.5V5l3-2.5L6 0z"/></svg>'};
+function syncPlay() {
+  const state = play.playing ? 'pause' : play.day >= play.days ? 'replay' : 'play';
+  playBtn.innerHTML = ICONS[state]; playBtn.setAttribute('aria-label', tr('playLabel')[state]);
+}
+playBtn.addEventListener('click', () => {
+  if (!play) return;
+  if (play.playing) play.playing = false;
+  else { if (play.day >= play.days) play.day = 0; play.playing = true; play.last = performance.now(); }
+  syncPlay(); kick();
+});
+// the week strip along the bottom: past weeks in colour, the dead at the foot of each bar; time runs right to left in RTL
+function paintTimeline(g, pal, R, base) {
+  const n = play.wk.length, lead = 46, x0 = RTL ? R.x + 8 : R.x + lead, x1 = RTL ? R.x + R.w - lead : R.x + R.w - 8;
+  const tall = Math.min(38, H * .07), bw = (x1 - x0) / n;
+  const xAt = day => RTL ? x1 - day / play.days * (x1 - x0) : x0 + day / play.days * (x1 - x0);
+  play.strip = {x0, x1, y0: base - tall - 6, y1: base + 6};
+  playBtn.style.left = (RTL ? x1 + 6 : x0 - 40) + 'px'; playBtn.style.top = (base - 30) + 'px';
+  const now = Math.floor(play.day / 7);
+  play.wk.forEach((c, i) => {
+    const x = RTL ? x1 - (i + 1) * bw : x0 + i * bw, hk = c.k / play.max * tall, hw = c.w / play.max * tall, gap = bw > 4 ? 1 : 0;
+    if (i * 7 > play.day) { g.fillStyle = pal.hair; g.fillRect(x, base - hk - hw, bw - gap, hk + hw); return; }
+    g.fillStyle = pal.K; g.fillRect(x, base - hk, bw - gap, hk);
+    g.fillStyle = i === now ? pal.S : pal.M; g.fillRect(x, base - hk - hw, bw - gap, hw);
+  });
+  const px = xAt(Math.min(play.day, play.days));
+  g.strokeStyle = pal.ink; g.lineWidth = 1; g.beginPath(); g.moveTo(px, base - tall - 6); g.lineTo(px, base + 3); g.stroke();
+  g.font = `400 11px ${SANS}`; g.fillStyle = pal.muted; g.textAlign = 'center';
+  [S.y25, S.y26].forEach(d => { const x = xAt(d); g.fillText(fdate(S.dateOf(d), 'mon'), x, base + 14); g.fillRect(x - .5, base, 1, 4); });
+  // the date and the running count, top left over the sea, which the map leaves open in every language
+  const day = Math.min(play.days - 1, Math.floor(play.day)), c = play.cum[day];
+  g.textAlign = 'left';
+  const tx = R.x + 4;
+  g.fillStyle = pal.ink; g.font = `600 ${W < 520 ? 22 : 28}px ${SERIF}`; g.fillText(fdate(S.dateOf(day), 'month'), tx, R.y + 26);
+  g.fillStyle = pal.muted; g.font = `400 13px ${SANS}`; g.fillText(tr('soFar', fmt(c.k + c.w), fmt(c.k)), tx, R.y + 46);
+}
+function scrub(mx) {
+  const s = play.strip, k = Math.max(0, Math.min(1, (mx - s.x0) / (s.x1 - s.x0)));
+  play.day = (RTL ? 1 - k : k) * play.days; play.playing = false; syncPlay(); kick();
+}
+const onStrip = (mx, my) => current === 'mapPlay' && play?.strip && mx >= play.strip.x0 - 4 && mx <= play.strip.x1 + 4 && my >= play.strip.y0 && my <= play.strip.y1 + 10;
 
 // Natural Earth outlines: land in a pale fill, borders thin, the West Bank, Gaza and the Golan Heights dashed along the pre-1967 lines
 const GEO_LABELS = [
@@ -986,7 +1069,7 @@ function seeded(s) { return () => (s = s * 16807 % 2147483647) / 2147483647; }
 
 // ---------- animation ----------
 // in a right-to-left page every chart but the maps is laid out as usual and then mirrored
-const FIXED = new Set(['field', 'map', 'mapW', 'women', 'end']);
+const FIXED = new Set(['field', 'map', 'mapW', 'mapPlay', 'women', 'end']);
 // draws text unmirrored inside a mirrored transform, alignment swapped, so labels read normally on a flipped chart
 const flip = new Proxy(ctx, {
   get(t, k) {
@@ -1004,6 +1087,7 @@ const flip = new Proxy(ctx, {
 function go(step, instant) {
   current = step;
   mirrored = RTL && !FIXED.has(step);
+  if (step !== 'mapPlay') { play = null; playBtn.hidden = true; } else { if (!play) startPlay(); playBtn.hidden = false; }
   const L = LAYOUTS[step](), now = performance.now(), dur = reduced || instant ? 0 : (L.duration || 1000);
   if (mirrored) for (const t of L.T.values()) if (t.x != null) t.x = W - t.x;
   P.forEach((p, i) => {
@@ -1016,6 +1100,7 @@ function go(step, instant) {
     p.tx = t.x ?? p.x; p.ty = t.y ?? p.y; p.tr = t.r ?? p.r; p.ta = t.a ?? 0; p.tf = t.f ?? 1;
     p.t0 = now + (dur && L.stagger ? L.stagger(p, i) : 0); p.dur = dur;
   });
+  dotMod = L.mod || null;
   overlay = L.paint || null; topPaint = L.top || null; overlayUntil = L.until || null; overlayT0 = L.live ? now : now + (dur ? Math.min(dur * .6, 700) : 0);
   clearInterval(spotTimer);
   if (step === 'names') {
@@ -1034,6 +1119,7 @@ function kick() { if (!animating) { animating = true; requestAnimationFrame(fram
 function frame(now) {
   const pal = theme();
   let busy = false;
+  if (play && current === 'mapPlay') { advancePlay(now); if (play.playing) busy = true; }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, W, H);
   const oa = Math.max(0, Math.min(1, (now - overlayT0) / 450));
@@ -1047,10 +1133,13 @@ function frame(now) {
     const e = p.appearing ? easeOut(k) : ease(k);
     p.x = p.sx + (p.tx - p.sx) * e; p.y = p.sy + (p.ty - p.sy) * e;
     p.r = p.sr + (p.tr - p.sr) * e; p.a = p.sa + (p.ta - p.sa) * Math.min(1, k * 1.4); p.f = p.sf + (p.tf - p.sf) * e;
-    if (p.a < .01) continue;
-    ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(.6, p.r), 0, 6.283);
-    if (p.f > .02) { ctx.fillStyle = cols[p.v.s]; ctx.globalAlpha = p.a * p.f; ctx.fill(); }
-    if (p.f < .98) { ctx.strokeStyle = cols[p.v.s]; ctx.globalAlpha = p.a * (1 - p.f); ctx.lineWidth = Math.max(.8, p.r * .38); ctx.stroke(); }
+    const m = dotMod ? dotMod(p) : null;
+    if (dotMod && !m) continue;
+    const pa = p.a * (m ? m.a : 1), pr = p.r * (m ? m.r : 1);
+    if (pa < .01) continue;
+    ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(.6, pr), 0, 6.283);
+    if (p.f > .02) { ctx.fillStyle = cols[p.v.s]; ctx.globalAlpha = pa * p.f; ctx.fill(); }
+    if (p.f < .98) { ctx.strokeStyle = cols[p.v.s]; ctx.globalAlpha = pa * (1 - p.f); ctx.lineWidth = Math.max(.8, pr * .38); ctx.stroke(); }
   }
   ctx.globalAlpha = 1;
   if (topPaint) { face(); topPaint(g, pal, now); ctx.textAlign = 'left'; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
@@ -1079,13 +1168,24 @@ canvas.addEventListener('pointermove', e => {
     if (hit !== wall.hover) { wall.hover = hit; if (hit != null) wall.spotT = performance.now() - 250; canvas.style.cursor = hit != null ? 'pointer' : ''; kick(); }
     return;
   }
+  if (scrubbing) { scrub(mx); return; }
+  if (onStrip(mx, my)) { tip.style.opacity = 0; canvas.style.cursor = 'ew-resize'; return; }
+  if (current === 'mapPlay') canvas.style.cursor = '';
   inspect(mx, my, 6);
 });
+canvas.addEventListener('pointerdown', e => {
+  const rect = canvas.getBoundingClientRect(), mx = e.clientX - rect.left, my = e.clientY - rect.top;
+  if (!onStrip(mx, my)) return;
+  e.stopImmediatePropagation();
+  if (e.pointerType !== 'touch') { scrubbing = true; canvas.setPointerCapture(e.pointerId); }
+  scrub(mx);
+});
+addEventListener('pointerup', () => { scrubbing = false; });
 // the person under (mx, my), within slack pixels of their dot, shown in the tip
 function inspect(mx, my, slack) {
   let best = null, bd = 1e9;
   for (const p of P) {
-    if (p.a < .5) continue;
+    if (p.a < .5 || (dotMod && !dotMod(p))) continue;
     const d = (p.x - mx) ** 2 + (p.y - my) ** 2;
     if (d < bd) { bd = d; best = p; }
   }
