@@ -30,12 +30,14 @@ body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.6 "Source Serif 
 .tap{display:none}
 .upright{display:none}
 @media(hover:none){.hov{display:none}.tap{display:inline}}
-.step{min-height:100svh;display:flex;align-items:center;padding:0 max(5vw,16px)}
-.step .card{pointer-events:auto;width:min(380px,100%);background:var(--card);border:1px solid var(--hair);padding:20px 24px;font-size:18px}
+/* each card scrolls up past the chart and is followed by a screen of the chart alone */
+.step{display:block;padding:0 max(5vw,16px) 110svh}
+.step.hero{display:flex;align-items:center;min-height:100svh;padding-bottom:20svh}
+.step .card{pointer-events:auto;width:min(380px,100%);background:var(--card);border:1px solid var(--hair);box-shadow:0 2px 12px rgba(0,0,0,.07);padding:22px 26px;font-size:19px;line-height:1.55}
 .step .card p{margin:0}
 .step .card p+p{margin-top:.8em}
 .step b{font-weight:700}
-.step.hero .card{background:none;border:0;padding:0;width:min(520px,100%)}
+.step.hero .card{background:none;border:0;box-shadow:none;padding:0;width:min(520px,100%)}
 h1{font-weight:700;font-size:clamp(44px,7vw,84px);line-height:1;letter-spacing:-.02em;margin:0 0 18px}
 .dek{font-size:clamp(20px,2.2vw,24px);line-height:1.4;margin:0 0 22px}
 .byline{font-size:14px;color:var(--muted);line-height:1.5}
@@ -155,8 +157,8 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(5vw,16px) 48px;font-size:13p
   .rail .fill{height:2px;width:0;background:var(--red)}
   .wide{display:none}
   .upright{display:inline}
-  .step:not(.hero){display:block;min-height:0;padding:0 max(4vw,14px) 110svh}
-  .step:not(.hero) .card{width:100%;font-size:17px;padding:16px 18px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+  .step:not(.hero){padding-left:max(4vw,14px);padding-right:max(4vw,14px)}
+  .step:not(.hero) .card{width:100%;font-size:17px;padding:16px 18px}
   .step.hero{padding-bottom:55svh}
   .cols,.lede{grid-template-columns:minmax(0,1fr)}
   .asks{grid-template-columns:minmax(0,1fr);gap:24px}
@@ -296,7 +298,7 @@ const narrow = () => W < 900;
 function region() {
   if (!narrow()) {
     const left = Math.max(W * .05, 16) + 380 + 56;
-    return {x: left, y: H * .1, w: W - left - Math.max(W * .05, 24), h: H * .8};
+    return {x: left, y: H * .06, w: W - left - Math.max(W * .05, 24), h: H * .88};
   }
   // narrow screens: the chart takes the whole screen; the step cards scroll across it and away
   const top = Math.max(H * .06, 28);
@@ -1195,16 +1197,15 @@ Promise.all(['data/wounded.json', 'geo/region.json'].map(u => fetch(u).then(r =>
   const start = () => {
     resize();
     go('field', true);
-    // wide: the step whose box spans the middle of the window is the current one; narrow: the last step whose
-    // card has come up past the lower fifth of the screen, so the chart changes as its text arrives. A scroll check
-    // rather than an IntersectionObserver, whose rootMargin is ignored when the page is embedded in a cross-origin frame
+    // the current step is the last whose card has come up past the lower fifth of the screen, so the chart changes
+    // as its text arrives. A scroll check rather than an IntersectionObserver, whose rootMargin is ignored when the
+    // page is embedded in a cross-origin frame
     const steps = [...document.querySelectorAll('.step')];
     let queued = false;
     const arrived = st => (st.classList.contains('hero') ? st : st.querySelector('.card')).getBoundingClientRect().top <= innerHeight * .8;
     const pick = () => {
       queued = false;
-      const mid = innerHeight / 2;
-      const hit = narrow() ? steps.findLast(arrived) : steps.find(st => { const r = st.getBoundingClientRect(); return r.top <= mid && r.bottom > mid; });
+      const hit = steps.findLast(arrived);
       if (hit && hit.dataset.step !== current) go(hit.dataset.step);
     };
     addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(pick); } }, {passive: true});
