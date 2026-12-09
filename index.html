@@ -28,6 +28,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.6 "Source Serif 
 .sticky canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .steps{position:relative;margin-top:-100svh;pointer-events:none}
 .tap{display:none}
+.caption,.upright{display:none}
 @media(hover:none){.hov{display:none}.tap{display:inline}}
 .step{min-height:100svh;display:flex;align-items:center;padding:0 max(5vw,16px)}
 .step .card{pointer-events:auto;width:min(380px,100%);background:var(--card);border:1px solid var(--hair);padding:20px 24px;font-size:18px}
@@ -152,9 +153,18 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(5vw,16px) 48px;font-size:13p
   .rail a{display:none}
   .rail .track{left:0;right:0;top:0;bottom:auto;width:auto;height:2px;background:transparent}
   .rail .fill{height:2px;width:0;background:var(--red)}
-  .step{align-items:flex-end;padding-bottom:6svh}
-  .step .card{width:100%;font-size:17px}
-  .step.hero .card{background:var(--card);padding:18px 18px 20px;border:1px solid var(--hair)}
+  .wide{display:none}
+  .upright{display:inline}
+  .step:not(.hero){min-height:85svh}
+  .step:has(+ .interlude),.step:last-child{min-height:140svh}
+  .step:not(.hero) .card{opacity:0;pointer-events:none}
+  .step.hero .card{padding:0 0 18svh}
+  .caption{display:block;position:absolute;left:0;right:0;bottom:0;z-index:1;background:var(--bg);border-top:1px solid var(--hair);padding:14px max(5vw,18px) calc(18px + env(safe-area-inset-bottom));font-size:16px;line-height:1.5;transition:opacity .22s,transform .22s}
+  .caption.off{opacity:0;transform:translateY(10px);pointer-events:none}
+  .caption p{margin:0}
+  .caption p+p{margin-top:.6em}
+  .caption .cap-k{font-size:11px;font-weight:600;line-height:1;letter-spacing:.08em;text-transform:uppercase;color:var(--red);margin-bottom:9px}
+  .caption .key{margin-top:10px}
   .cols,.lede{grid-template-columns:minmax(0,1fr)}
   .asks{grid-template-columns:minmax(0,1fr);gap:24px}
 }
@@ -175,6 +185,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(5vw,16px) 48px;font-size:13p
   <div class="sticky">
     <canvas id="c" role="img" aria-label="Each dot is one person shot in Israel between July 2024 and June 2026."></canvas>
     <div class="tip sans" id="tip"></div>
+    <div class="caption off" id="caption" aria-hidden="true"></div>
   </div>
   <div class="steps">
     <section class="step hero" data-step="field"><div class="card">
@@ -191,7 +202,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(5vw,16px) 48px;font-size:13p
     <section class="step" data-step="all" id="wounded" data-chapter="The wounded"><div class="card"><p>Because the dead are not most of the people who were shot.</p><p>For every person killed, <b data-k="ratioWords"></b> more were hit by gunfire and lived: <b data-k="wounded"></b> people, the most seriously hurt closest to the dead.</p></div></section>
     <section class="step" data-step="map" id="where" data-chapter="Where"><div class="card"><p>On the map, the dots gather in Arab towns and mixed cities. Where the victim's community was reported, <b data-k="arabShare"></b> were Arab citizens.</p><p>Each cluster is one town: the dead at its core, the wounded around them.</p></div></section>
     <section class="step" data-step="mapW"><div class="card"><p>Take away the dead and most of each cluster remains.</p><p>In <b data-k="topWTown"></b>, <b data-k="topWw"></b> of the <b data-k="topWn"></b> people shot survived.</p></div></section>
-    <section class="step" data-step="time" id="when" data-chapter="When"><div class="card"><p>Spread across the two years, the shootings never stop. Each column is one week: the wounded above the line, the dead below it.</p><p data-k="peakSentence"></p><p>In 2025, someone was shot on <b data-k="days2025"></b> of the year's 365 days.</p></div></section>
+    <section class="step" data-step="time" id="when" data-chapter="When"><div class="card"><p>Spread across the two years, the shootings never stop. <span class="wide">Each column is one week: the wounded above the line, the dead below it.</span><span class="upright">Each row is one week: the wounded right of the line, the dead left of it.</span></p><p data-k="peakSentence"></p><p>In 2025, someone was shot on <b data-k="days2025"></b> of the year's 365 days.</p></div></section>
     <section class="step" data-step="severity" id="who" data-chapter="Who"><div class="card"><p>Of the <b data-k="wounded"></b> who survived, <b data-k="severe"></b> were listed in serious condition, <b data-k="moderate"></b> in moderate condition and <b data-k="light"></b> as lightly hurt.</p><p>Serious gunshot wounds often mean damage that lasts: paralysis, amputation, years of rehabilitation.</p></div></section>
     <section class="step" data-step="named"><div class="card"><p>And here the record goes quiet. Only <b data-k="namedW"></b> of the <b data-k="wounded"></b> wounded, <b data-k="pctNamedW"></b>, were named in any report.</p><p>The hollow dots are the people the news never identified. Most woundings were reported by a single outlet, once: <b data-k="singleW"></b> of them, against <b data-k="singleK"></b> of killings.</p></div></section>
     <section class="step" data-step="age"><div class="card"><p>Most of the people shot were young. Where an age was reported, half were <b data-k="medianAge"></b> or younger.</p><p><b data-k="children"></b> were children. <b data-k="childrenW"></b> of them survived their wounds.</p></div></section>
@@ -289,15 +300,45 @@ const bySeverity = (a, b) => RANK[a.v.s] - RANK[b.v.s] || a.v.d - b.v.d;
 let overlayUntil = null, spotTimer = 0;
 let W = 0, H = 0, dpr = 1, data, GEO, S, P = [], overlay = null, topPaint = null, overlayT0 = 0, current = 'field', animating = false, hold = null;
 
+const narrow = () => W < 900;
 function region() {
-  if (W >= 900) {
+  if (!narrow()) {
     const left = Math.max(W * .05, 16) + 380 + 56;
     return {x: left, y: H * .1, w: W - left - Math.max(W * .05, 24), h: H * .8};
   }
-  // narrow screens: the chart sits above the step's card, so it ends where that card begins
-  const card = document.querySelector(`[data-step="${current}"] .card`);
-  const room = card ? H * .94 - card.offsetHeight - 20 - H * .06 : H * .5;
-  return {x: 16, y: H * .06, w: W - 32, h: Math.max(H * .3, Math.min(H * .56, room))};
+  // narrow screens: the chart fills everything above the caption; the steps sharing the dead's block share its height
+  const shared = ['killed', 'namedK', 'all'];
+  const cap = shared.includes(current) ? Math.max(...shared.map(s => capH[s] || 0)) : (capH[current] ?? H * .3);
+  const top = Math.max(H * .04, 22);
+  return {x: 16, y: top, w: W - 32, h: Math.max(H * .3, H - cap - top - 22)};
+}
+
+// ---------- the phone caption: each step's text, held under the chart instead of scrolling across it ----------
+const caption = document.getElementById('caption');
+let capH = {}, capTimer = 0;
+const stepEls = () => [...document.querySelectorAll('.step')];
+function captionHTML(st) {
+  let chapter = null;
+  for (const s of stepEls()) { if (s.dataset.chapter) chapter = s.dataset.chapter; if (s === st) break; }
+  const head = chapter ? `<p class="cap-k sans">${chapter}</p>` : '';
+  return head + st.querySelector('.card').innerHTML;
+}
+function measureCaptions() {
+  capH = {};
+  if (!narrow()) return;
+  const keep = caption.innerHTML;
+  caption.style.visibility = 'hidden';
+  stepEls().filter(s => !s.classList.contains('hero')).forEach(s => { caption.innerHTML = captionHTML(s); capH[s.dataset.step] = caption.offsetHeight; });
+  caption.innerHTML = keep;
+  caption.style.visibility = '';
+}
+function showCaption(step, instant) {
+  clearTimeout(capTimer);
+  const st = document.querySelector(`.step[data-step="${step}"]`);
+  if (!narrow() || !st || st.classList.contains('hero')) { caption.classList.add('off'); return; }
+  const swap = () => { caption.innerHTML = captionHTML(st); caption.classList.remove('off'); };
+  if (instant || caption.classList.contains('off')) swap();
+  else { caption.classList.add('off'); capTimer = setTimeout(swap, 200); }
 }
 
 // ---------- data & stats ----------
@@ -413,6 +454,7 @@ function paintYears(g, pal) {
 }
 
 function blocks(R, groups, labeller) {
+  if (narrow()) return blockRows(R, groups, labeller);
   const labelH = 54, gap = Math.max(12, R.w * .03), gw = (R.w - gap * (groups.length - 1)) / groups.length;
   const maxN = Math.max(...groups.map(g => g.items.length));
   let cell = gw / 4;
@@ -430,6 +472,64 @@ function blocks(R, groups, labeller) {
     c.fillStyle = pal.ink; c.font = `600 ${W < 520 ? 13 : 15}px ${SANS}`; c.fillText(l.value, l.x, l.top - 28);
     c.fillStyle = pal.muted; c.font = `400 ${W < 520 ? 11 : 13}px ${SANS}`; c.fillText(l.label, l.x, l.top - 10);
   })};
+}
+
+// on a phone the groups stack as rows, one under the next, all at the same dot size so their lengths compare
+function blockRows(R, groups, labeller) {
+  const labelH = 24, gap = 16;
+  const colsAt = c => Math.max(1, Math.floor(R.w / c));
+  const height = c => groups.reduce((h, g) => h + labelH + Math.ceil(g.items.length / colsAt(c)) * c + gap, -gap);
+  let cell = 18;
+  for (; cell > 2; cell *= .97) if (height(cell) <= R.h) break;
+  const cols = colsAt(cell), T = new Map(), labels = [];
+  let y = R.y + Math.max(0, (R.h - height(cell)) / 2);
+  groups.forEach(g => {
+    labels.push({x: R.x, y: y + 15, ...labeller(g)});
+    y += labelH;
+    g.items.forEach((p, i) => T.set(p, {x: R.x + cell / 2 + (i % cols) * cell, y: y + cell / 2 + Math.floor(i / cols) * cell, r: cell * .36, a: 1, f: 1, ...(g.extra ? g.extra(p) : {})}));
+    y += Math.ceil(g.items.length / cols) * cell + gap;
+  });
+  return {T, cell, paint: (c, pal) => labels.forEach(l => {
+    c.textAlign = 'left';
+    c.fillStyle = pal.ink; c.font = `600 14px ${SANS}`; c.fillText(l.value, l.x, l.y);
+    const vw = c.measureText(l.value).width;
+    c.fillStyle = pal.muted; c.font = `400 13px ${SANS}`; c.fillText(l.label, l.x + vw + 8, l.y);
+  })};
+}
+
+// the timeline turned upright for a phone: weeks run down the screen, the wounded to the right of the line, the dead to the left
+function timeUpright() {
+  const R = region(), nW = Math.floor(729 / 7) + 1, labelW = 50, headH = 30;
+  const up = Array.from({length: nW}, () => 0), down = Array.from({length: nW}, () => 0);
+  P.forEach(p => { const w = Math.floor(p.v.d / 7); p.v.s === 'K' ? down[w]++ : up[w]++; });
+  const maxUp = Math.max(...up), maxDown = Math.max(...down);
+  const rowH = (R.h - headH) / nW, avail = R.w - labelW;
+  const cell = Math.min(rowH * 2.4, avail / (maxUp + maxDown + 1));
+  const axisX = R.x + labelW + (avail - (maxUp + maxDown) * cell) / 2 + maxDown * cell;
+  const y0 = R.y + headH, rowY = w => y0 + w * rowH + rowH / 2;
+  const T = new Map(), u = up.map(() => 0), dn = down.map(() => 0);
+  [...P].sort(bySeverity).forEach(p => {
+    const w = Math.floor(p.v.d / 7);
+    const x = p.v.s === 'K' ? axisX - cell * (.5 + dn[w]++) - 2 : axisX + cell * (.5 + u[w]++) + 2;
+    T.set(p, {x, y: rowY(w), r: Math.max(.9, Math.min(cell, rowH) * .42), a: 1, f: 1});
+  });
+  return {T, stagger: p => p.v.d * 1.6, duration: 1100, paint: (g, pal) => {
+    g.strokeStyle = pal.hair; g.lineWidth = 1; g.beginPath(); g.moveTo(axisX + .5, y0 - 4); g.lineTo(axisX + .5, y0 + nW * rowH + 4); g.stroke();
+    g.fillStyle = pal.ink; g.font = `600 13px ${SANS}`;
+    g.textAlign = 'right'; g.fillText('Killed', axisX - 8, R.y + 14);
+    g.textAlign = 'left'; g.fillText('Wounded', axisX + 8, R.y + 14);
+    g.font = `400 11px ${SANS}`; g.textBaseline = 'middle';
+    const start = new Date(data.meta.start + 'T00:00:00Z');
+    for (let m = 0; m <= 24; m += 3) {
+      const d = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + m, 1));
+      const y = y0 + ((d - start) / DAY / 7) * rowH;
+      if (y > y0 + nW * rowH + 1) continue;
+      const yearly = d.getUTCMonth() === 0 || m === 0;
+      g.fillStyle = yearly ? pal.ink : pal.muted;
+      g.fillText(d.toLocaleDateString('en-GB', {month: 'short', year: yearly ? 'numeric' : undefined, timeZone: 'UTC'}), R.x, y);
+    }
+    g.textBaseline = 'alphabetic';
+  }};
 }
 
 // ---------- layouts: each returns a target per particle plus an overlay painter ----------
@@ -460,6 +560,7 @@ const LAYOUTS = {
   severity() { return severityBlocks(false); },
   named() { return severityBlocks(true); },
   time() {
+    if (narrow()) return timeUpright();
     const R0 = region(), side = W >= 520 ? 64 : 0;
     const R = {x: R0.x + side, y: R0.y, w: R0.w - side, h: R0.h};
     const nW = Math.floor(729 / 7) + 1, colW = R.w / nW;
@@ -520,7 +621,7 @@ const LAYOUTS = {
       ['Acquaintance', v => v.r === 'acquaintance'],
       ['Stranger', v => v.r === 'stranger'],
     ].map(([label, test]) => ({label, items: P.filter(p => test(p.v)).sort(bySeverity)}));
-    const {T, paint} = blocks(R, groups, g => ({value: fmt(g.items.length), label: W < 520 ? g.label.split(' ')[0] : `${g.label} · ${pct(g.items.filter(p => p.v.s === 'K').length, g.items.length)} killed`}));
+    const {T, paint} = blocks(R, groups, g => ({value: fmt(g.items.length), label: W < 520 && !narrow() ? g.label.split(' ')[0] : `${g.label} · ${pct(g.items.filter(p => p.v.s === 'K').length, g.items.length)} killed`}));
     return {T, paint, stagger: p => p.rnd * 600};
   },
   map() { return mapLayout({}); },
@@ -618,7 +719,7 @@ function namesByMonth() {
     return {out, height: y - R.y + size * .5};
   };
   months.forEach(m => {
-    let fs = 16;
+    let fs = 20;
     for (; fs > 9; fs -= .5) if (flow(m.people, fs).height <= R.h) break;
     m.fs = fs; m.items = flow(m.people, fs).out;
   });
@@ -626,11 +727,13 @@ function namesByMonth() {
   P.forEach(p => T.set(p, HIDE));
   const t0 = performance.now(), dwell = reduced ? 1e9 : 2600;
   wall = {items: months[0].items, people: months[0].items, fs: months[0].fs, hover: null, spot: null, spotT: 0, revealEnd: Infinity, page: 0};
-  const pageAt = now => wall.hover != null ? wall.page : Math.floor((now - t0) / dwell) % months.length;
+  // a frame's timestamp can precede t0, so elapsed time is floored at zero
+  const since = now => Math.max(0, now - t0);
+  const pageAt = now => wall.hover != null ? wall.page : Math.floor(since(now) / dwell) % months.length;
   const paint = (g, pal, now) => {
     const page = pageAt(now), m = months[page];
     if (page !== wall.page) { wall.page = page; wall.items = wall.people = m.items; wall.fs = m.fs; }
-    const a = wall.hover != null ? 1 : Math.min(1, ((now - t0) % dwell) / 300);
+    const a = wall.hover != null ? 1 : Math.min(1, (since(now) % dwell) / 300);
     g.textAlign = 'left';
     g.fillStyle = pal.ink; g.font = `600 24px ${SERIF}`; g.fillText(m.month, R0.x, R0.y + 22);
     g.fillStyle = pal.muted; g.font = `400 12px ${SANS}`;
@@ -679,19 +782,21 @@ function key(g, pal, rx, y) {
   g.beginPath(); g.arc(x + 5, y + 9, 4.2, 0, 6.283); g.stroke(); g.fillText(b, x + 16, y + 13);
 }
 function severityBlocks(byName) {
-  const R = region(), order = ['K', 'S', 'M', 'L'];
+  const R0 = region(), order = ['K', 'S', 'M', 'L'];
+  // on a phone the key takes its own line above the rows
+  const R = byName && narrow() ? {...R0, y: R0.y + 30, h: R0.h - 30} : R0;
   const names = {K: 'Killed', S: 'Serious', M: 'Moderate', L: 'Light'};
   const groups = order.map(s => ({s, items: P.filter(p => p.v.s === s), extra: p => ({f: byName ? (p.v.nm ? 1 : 0) : 1})}));
   const {T, paint} = blocks(R, groups, g => ({
     value: byName ? `${pct(g.items.filter(p => p.v.nm).length, g.items.length)} named` : fmt(g.items.length),
-    label: byName && W >= 520 ? `${names[g.s]} · ${fmt(g.items.filter(p => p.v.nm).length)} of ${fmt(g.items.length)}` : names[g.s],
+    label: byName && (W >= 520 || narrow()) ? `${names[g.s]} · ${fmt(g.items.filter(p => p.v.nm).length)} of ${fmt(g.items.length)}` : names[g.s],
   }));
   const tops = [...T].filter(([p]) => p.v.s !== 'K').map(([, t]) => t);
   const bx0 = Math.min(...tops.map(t => t.x)), bx1 = Math.max(...tops.map(t => t.x)), by = Math.min(...tops.map(t => t.y)) - 62;
   return {T, stagger: p => p.rnd * 500, paint: (g, pal) => {
     paint(g, pal);
-    if (byName) { key(g, pal, R.x + R.w, R.y + 4); return; }
-    if (by < R.y - 40) return;
+    if (byName) { key(g, pal, R0.x + R0.w, R0.y + 4); return; }
+    if (narrow() || by < R.y - 40) return;
     g.strokeStyle = pal.muted; g.lineWidth = 1;
     g.beginPath(); g.moveTo(bx0, by + 6); g.lineTo(bx0, by); g.lineTo(bx1, by); g.lineTo(bx1, by + 6); g.stroke();
     g.fillStyle = pal.ink; g.font = `600 ${W < 520 ? 13 : 15}px ${SANS}`; g.textAlign = 'center';
@@ -705,9 +810,8 @@ function mapLayout({fadeKilled, women, quiet}) {
   const R = region(), L = data.localities, {lng0, lng1, lat0, lat1} = MAP;
   const kx = Math.cos(31.5 * Math.PI / 180);
   const labelRoom = W < 520 ? 70 : 150;
-  // on a wide screen the map runs the full height of the window, centred on the country, the sea and neighbours filling the sides
-  // wide: the full height, centred right of the cards; narrow: the screen's width, above the card at the bottom
-  const top = H * .03, tall = W >= 900 ? H * .94 : H * .64;
+  // wide: the full height, centred right of the cards, the sea and neighbours filling the sides; narrow: everything above the caption
+  const top = narrow() ? R.y : H * .03, tall = narrow() ? R.h : H * .94;
   const s = W >= 900 ? tall / (lat1 - lat0) : Math.min((W - 16) / ((lng1 - lng0) * kx), tall / (lat1 - lat0));
   const ox = (W >= 900 ? R.x + R.w / 2 : W / 2) - (35.0 - lng0) * kx * s, oy = top + (tall - (lat1 - lat0) * s) / 2;
   const proj = (lng, lat) => [ox + (lng - lng0) * kx * s, oy + (lat1 - lat) * s];
@@ -728,8 +832,9 @@ function mapLayout({fadeKilled, women, quiet}) {
       T.set(p, {x: cx + Math.cos(ang) * rad, y: cy + Math.sin(ang) * rad, f: 1, ...style(p)});
     });
   }
-  const ucols = 14, ux = R.x + R.w - ucols * r * 2.4, urows = Math.ceil(unplaced.length / ucols);
-  const uy = W >= 900 ? R.y + R.h - 8 : top + 26 + (urows - 1) * r * 2.4;
+  // the people with no town on the map: bottom right on a wide screen, the empty bottom left on a phone
+  const ucols = 14, ux = narrow() ? R.x : R.x + R.w - ucols * r * 2.4;
+  const uy = R.y + R.h - 8;
   unplaced.forEach((p, i) => { const st = style(p); T.set(p, {x: ux + (i % ucols) * r * 2.4 + r, y: uy - Math.floor(i / ucols) * r * 2.4, f: 1, ...st, a: Math.min(st.a, .55), r}); });
   const highlight = women || quiet ? [] : fadeKilled ? S.towns.slice().sort((a, b) => b.w - a.w).slice(0, 5) : S.towns.slice(0, 6);
   const labels = highlight.map(t => {
@@ -742,8 +847,8 @@ function mapLayout({fadeKilled, women, quiet}) {
   }
   return {T, stagger: p => p.rnd * 900, duration: 1400, paint: (g, pal) => {
     paintLand(g, pal, proj, s);
-    g.font = `400 12px ${SANS}`; g.fillStyle = pal.muted; g.textAlign = 'right';
-    if (unplaced.length) g.fillText(W < 520 ? `No town on map (${unplaced.length})` : `Town not recorded, or outside this map (${unplaced.length})`, R.x + R.w, uy - Math.ceil(unplaced.length / ucols) * r * 2.4 - 6);
+    g.font = `400 12px ${SANS}`; g.fillStyle = pal.muted; g.textAlign = narrow() ? 'left' : 'right';
+    if (unplaced.length) g.fillText(W < 520 ? `No town on map (${unplaced.length})` : `Town not recorded, or outside this map (${unplaced.length})`, narrow() ? R.x : R.x + R.w, uy - Math.ceil(unplaced.length / ucols) * r * 2.4 - 6);
     labels.forEach(l => {
       g.font = `600 13px ${SANS}`; const tw = Math.max(g.measureText(l.text).width, g.measureText(l.sub).width + 2);
       const tx = l.side < 0 ? Math.max(6 + tw, l.x - labelRoom + 10) : Math.min(W - 6 - tw, l.x + labelRoom - 10);
@@ -812,6 +917,8 @@ function go(step, instant) {
     }, 3200);
   } else wall = null;
   canvas.setAttribute('aria-label', (document.querySelector(`[data-step="${step}"]`)?.textContent || '').trim().replace(/\s+/g, ' '));
+  showCaption(step, instant);
+  tip.style.opacity = 0;
   kick();
 }
 function kick() { if (!animating) { animating = true; requestAnimationFrame(frame); } }
@@ -846,12 +953,14 @@ function resize() {
   W = canvas.clientWidth; H = canvas.clientHeight;
   canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
   hold = null;
-  if (data) go(current, true);
+  if (data) { measureCaptions(); go(current, true); }
 }
 
 // ---------- hover ----------
 const shortDate = d => S.dateOf(d).toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'});
+let tipTimer = 0;
 canvas.addEventListener('pointermove', e => {
+  if (e.pointerType === 'touch') return;
   if (current === 'field' || !S) { tip.style.opacity = 0; return; }
   const rect = canvas.getBoundingClientRect(), mx = e.clientX - rect.left, my = e.clientY - rect.top;
   if (current === 'names' && wall) {
@@ -861,13 +970,17 @@ canvas.addEventListener('pointermove', e => {
     if (hit !== wall.hover) { wall.hover = hit; if (hit != null) wall.spotT = performance.now() - 250; canvas.style.cursor = hit != null ? 'pointer' : ''; kick(); }
     return;
   }
+  inspect(mx, my, 6);
+});
+// the person under (mx, my), within slack pixels of their dot, shown in the tip
+function inspect(mx, my, slack) {
   let best = null, bd = 1e9;
   for (const p of P) {
     if (p.a < .5) continue;
     const d = (p.x - mx) ** 2 + (p.y - my) ** 2;
     if (d < bd) { bd = d; best = p; }
   }
-  if (!best || bd > Math.max(64, (best.r + 6) ** 2)) { tip.style.opacity = 0; return; }
+  if (!best || bd > Math.max(64, (best.r + slack) ** 2)) { tip.style.opacity = 0; return false; }
   const v = best.v, town = v.l == null ? 'Town not recorded' : data.localities[v.l].en;
   tip.replaceChildren();
   if (v.nm) { const n = document.createElement('span'); n.className = 'nm'; n.textContent = v.nm; tip.append(n); }
@@ -876,11 +989,18 @@ canvas.addEventListener('pointermove', e => {
   tip.append(s, document.createTextNode(`${shortDate(v.d)} · ${town}`));
   const o = S.outlets.get(v.i);
   if (o) tip.append(document.createElement('br'), document.createTextNode(`Reported by ${o} outlet${o > 1 ? 's' : ''}`));
-  tip.style.left = Math.min(mx + 14, W - 250) + 'px'; tip.style.top = Math.max(8, my - 72) + 'px'; tip.style.opacity = 1;
-});
+  tip.style.left = Math.max(8, Math.min(mx + 14, W - 250)) + 'px'; tip.style.top = Math.max(8, my - 72) + 'px'; tip.style.opacity = 1;
+  return true;
+}
 canvas.addEventListener('pointerdown', e => {
-  if (e.pointerType !== 'touch' || current !== 'names' || !wall) return;
-  const rect = canvas.getBoundingClientRect(), mx = e.clientX - rect.left, my = e.clientY - rect.top, fs = wall.fs;
+  if (e.pointerType !== 'touch' || current === 'field' || !S) return;
+  const rect = canvas.getBoundingClientRect(), mx = e.clientX - rect.left, my = e.clientY - rect.top;
+  if (current !== 'names' || !wall) {
+    clearTimeout(tipTimer);
+    if (inspect(mx, my, 14)) tipTimer = setTimeout(() => { tip.style.opacity = 0; }, 4000);
+    return;
+  }
+  const fs = wall.fs;
   const i = wall.people.findIndex(it => mx >= it.x - 4 && mx <= it.x + it.w + 4 && my >= it.y - fs * 1.1 && my <= it.y + fs * .5);
   wall.hover = i < 0 || i === wall.hover ? null : i; wall.spotT = performance.now() - 250; kick();
 });
