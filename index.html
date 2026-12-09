@@ -15,7 +15,7 @@
 <meta name="robots" content="noindex, nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=Frank+Ruhl+Libre:wght@400;500;700&family=Heebo:wght@400;500;600;700&family=Noto+Naskh+Arabic:wght@400;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=Frank+Ruhl+Libre:wght@400;500;700&family=Suez+One&family=IBM+Plex+Sans+Hebrew:wght@400;500;600;700&family=Amiri:ital,wght@0,400;0,700;1,400&family=Aref+Ruqaa:wght@700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE hushed, exact, a newspaper graphics desk writing about people
    IDEA a memorial register: every person shot is one mark, and the marks are never aggregated away
@@ -23,7 +23,7 @@
    COLOUR white paper, black ink for the dead, a carmine ramp by severity for the wounded; the same at night
    TYPE Source Serif 4 for prose, titles and names; Libre Franklin for every label and number on the graphic
    LAYOUT laptop: narrow text column left, graphic fills the right; phone: graphic in the top half, cards scroll below */
-:root{--serif:"Source Serif 4","Frank Ruhl Libre","Noto Naskh Arabic",Georgia,"Times New Roman",serif;--sans:"Libre Franklin","Heebo","Noto Sans Arabic","Helvetica Neue",Arial,sans-serif;color-scheme:light dark;--bg:light-dark(#ffffff,#121212);--ink:light-dark(#121212,#ecebe9);--muted:light-dark(#5f5f5f,#a19e9a);--hair:light-dark(#e4e2df,#2c2b2a);--card:light-dark(rgba(255,255,255,.94),rgba(18,18,18,.92));--red:light-dark(#a8231b,#f59a7a);--k:light-dark(#2a2826,#cfcac4);--s:light-dark(#a8231b,#f59a7a);--m:light-dark(#d9563a,#e0533a);--l:light-dark(#e88d68,#9a3a2c)}
+:root{--serif:"Source Serif 4",Georgia,"Times New Roman",serif;--sans:"Libre Franklin","Helvetica Neue",Arial,sans-serif;--display:var(--serif);color-scheme:light dark;--bg:light-dark(#ffffff,#121212);--ink:light-dark(#121212,#ecebe9);--muted:light-dark(#5f5f5f,#a19e9a);--hair:light-dark(#e4e2df,#2c2b2a);--card:light-dark(rgba(255,255,255,.94),rgba(18,18,18,.92));--red:light-dark(#a8231b,#f59a7a);--k:light-dark(#2a2826,#cfcac4);--s:light-dark(#a8231b,#f59a7a);--m:light-dark(#d9563a,#e0533a);--l:light-dark(#e88d68,#9a3a2c)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -45,7 +45,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.6 var(--serif);o
 .step .card p+p{margin-top:.8em}
 .step b{font-weight:700}
 .step.hero .card{background:none;border:0;box-shadow:none;padding:0;width:min(520px,100%)}
-h1{font-weight:700;font-size:clamp(44px,7vw,84px);line-height:1;letter-spacing:-.02em;margin:0 0 18px}
+h1{font-family:var(--display);font-weight:700;font-size:clamp(44px,7vw,84px);line-height:1;letter-spacing:-.02em;margin:0 0 18px}
 .dek{font-size:clamp(20px,2.2vw,24px);line-height:1.4;margin:0 0 22px}
 .byline{font-size:14px;color:var(--muted);line-height:1.5}
 .kicker{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--red);margin:0 0 10px}
@@ -166,6 +166,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(5vw,16px) 48px;font-size:13p
   .upright{display:inline}
   .step:not(.hero){padding-left:max(4vw,14px);padding-right:max(4vw,14px)}
   .step:not(.hero) .card{width:100%;font-size:17px;padding:16px 18px}
+  html[lang=ar] .step:not(.hero) .card{font-size:19px}
   .step.hero{padding-bottom:55svh}
   .cols,.lede{grid-template-columns:minmax(0,1fr)}
   .asks{grid-template-columns:minmax(0,1fr);gap:24px}
@@ -184,7 +185,18 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(5vw,16px) 48px;font-size:13p
 .langs a[aria-current=true]{font-weight:600}
 .i18n-pending body{visibility:hidden}
 html[dir=rtl] *{letter-spacing:normal!important}
+html[lang=he]{--serif:"Frank Ruhl Libre","Source Serif 4",Georgia,serif;--sans:"IBM Plex Sans Hebrew","Libre Franklin",Arial,sans-serif;--display:"Suez One","Frank Ruhl Libre",serif}
+html[lang=ar]{--serif:"Amiri","Source Serif 4",Georgia,serif;--sans:"IBM Plex Sans Arabic","Libre Franklin",Arial,sans-serif;--display:"Aref Ruqaa","Amiri",serif}
+html[lang=he] h1,html[lang=he] h2{font-family:var(--display);font-weight:400}
+html[lang=ar] h1,html[lang=ar] h2{font-family:var(--display);font-weight:700}
 html[lang=ar] body{line-height:1.75}
+/* Amiri sits small beside Latin faces at the same size */
+html[lang=ar] body{font-size:20px}
+html[lang=ar] .dek{font-size:clamp(23px,2.5vw,27px)}
+html[lang=ar] .intro{font-size:19px}
+html[lang=ar] .step .card{font-size:21px}
+html[lang=ar] .asklede{font-size:clamp(21px,2.2vw,24px)}
+html[lang=ar] .asks p,html[lang=ar] .story .what{font-size:18px}
 html[lang=ar] h1{line-height:1.25}
 html[lang=ar] .band h2,html[lang=ar] .town h3{line-height:1.35}
 html[dir=rtl] .bar{border-radius:4px 0 0 4px}
@@ -289,8 +301,12 @@ const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
 const tip = document.getElementById('tip');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const SANS = '"Libre Franklin","Heebo","Noto Sans Arabic","Helvetica Neue",Arial,sans-serif';
-const SERIF = '"Source Serif 4","Frank Ruhl Libre","Noto Naskh Arabic",Georgia,serif';
+const FACES = {
+  en: ['"Libre Franklin","Helvetica Neue",Arial,sans-serif', '"Source Serif 4",Georgia,serif'],
+  he: ['"IBM Plex Sans Hebrew","Libre Franklin",Arial,sans-serif', '"Frank Ruhl Libre","Source Serif 4",Georgia,serif'],
+  ar: ['"IBM Plex Sans Arabic","Libre Franklin",Arial,sans-serif', '"Amiri","Source Serif 4",Georgia,serif'],
+};
+const [SANS, SERIF] = FACES[document.documentElement.lang] || FACES.en;
 const DAY = 864e5;
 
 // ---------- language ----------
