@@ -28,7 +28,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.6 "Source Serif 
 .sticky canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .steps{position:relative;margin-top:-100svh;pointer-events:none}
 .tap{display:none}
-.caption,.upright{display:none}
+.upright{display:none}
 @media(hover:none){.hov{display:none}.tap{display:inline}}
 .step{min-height:100svh;display:flex;align-items:center;padding:0 max(5vw,16px)}
 .step .card{pointer-events:auto;width:min(380px,100%);background:var(--card);border:1px solid var(--hair);padding:20px 24px;font-size:18px}
@@ -155,16 +155,9 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(5vw,16px) 48px;font-size:13p
   .rail .fill{height:2px;width:0;background:var(--red)}
   .wide{display:none}
   .upright{display:inline}
-  .step:not(.hero){min-height:85svh}
-  .step:has(+ .interlude),.step:last-child{min-height:140svh}
-  .step:not(.hero) .card{opacity:0;pointer-events:none}
-  .step.hero .card{padding:0 0 18svh}
-  .caption{display:block;position:absolute;left:0;right:0;bottom:0;z-index:1;background:var(--bg);border-top:1px solid var(--hair);padding:14px max(5vw,18px) calc(18px + env(safe-area-inset-bottom));font-size:16px;line-height:1.5;transition:opacity .22s,transform .22s}
-  .caption.off{opacity:0;transform:translateY(10px);pointer-events:none}
-  .caption p{margin:0}
-  .caption p+p{margin-top:.6em}
-  .caption .cap-k{font-size:11px;font-weight:600;line-height:1;letter-spacing:.08em;text-transform:uppercase;color:var(--red);margin-bottom:9px}
-  .caption .key{margin-top:10px}
+  .step:not(.hero){display:block;min-height:0;padding:0 max(4vw,14px) 110svh}
+  .step:not(.hero) .card{width:100%;font-size:17px;padding:16px 18px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+  .step.hero{padding-bottom:55svh}
   .cols,.lede{grid-template-columns:minmax(0,1fr)}
   .asks{grid-template-columns:minmax(0,1fr);gap:24px}
 }
@@ -185,7 +178,6 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(5vw,16px) 48px;font-size:13p
   <div class="sticky">
     <canvas id="c" role="img" aria-label="Each dot is one person shot in Israel between July 2024 and June 2026."></canvas>
     <div class="tip sans" id="tip"></div>
-    <div class="caption off" id="caption" aria-hidden="true"></div>
   </div>
   <div class="steps">
     <section class="step hero" data-step="field"><div class="card">
@@ -306,40 +298,11 @@ function region() {
     const left = Math.max(W * .05, 16) + 380 + 56;
     return {x: left, y: H * .1, w: W - left - Math.max(W * .05, 24), h: H * .8};
   }
-  // narrow screens: the chart fills everything above the caption; the steps sharing the dead's block share its height
-  const shared = ['killed', 'namedK', 'all'];
-  const cap = shared.includes(current) ? Math.max(...shared.map(s => capH[s] || 0)) : (capH[current] ?? H * .3);
-  const top = Math.max(H * .04, 22);
-  return {x: 16, y: top, w: W - 32, h: Math.max(H * .3, H - cap - top - 22)};
+  // narrow screens: the chart takes the whole screen; the step cards scroll across it and away
+  const top = Math.max(H * .06, 28);
+  return {x: 16, y: top, w: W - 32, h: H - 2 * top};
 }
 
-// ---------- the phone caption: each step's text, held under the chart instead of scrolling across it ----------
-const caption = document.getElementById('caption');
-let capH = {}, capTimer = 0;
-const stepEls = () => [...document.querySelectorAll('.step')];
-function captionHTML(st) {
-  let chapter = null;
-  for (const s of stepEls()) { if (s.dataset.chapter) chapter = s.dataset.chapter; if (s === st) break; }
-  const head = chapter ? `<p class="cap-k sans">${chapter}</p>` : '';
-  return head + st.querySelector('.card').innerHTML;
-}
-function measureCaptions() {
-  capH = {};
-  if (!narrow()) return;
-  const keep = caption.innerHTML;
-  caption.style.visibility = 'hidden';
-  stepEls().filter(s => !s.classList.contains('hero')).forEach(s => { caption.innerHTML = captionHTML(s); capH[s.dataset.step] = caption.offsetHeight; });
-  caption.innerHTML = keep;
-  caption.style.visibility = '';
-}
-function showCaption(step, instant) {
-  clearTimeout(capTimer);
-  const st = document.querySelector(`.step[data-step="${step}"]`);
-  if (!narrow() || !st || st.classList.contains('hero')) { caption.classList.add('off'); return; }
-  const swap = () => { caption.innerHTML = captionHTML(st); caption.classList.remove('off'); };
-  if (instant || caption.classList.contains('off')) swap();
-  else { caption.classList.add('off'); capTimer = setTimeout(swap, 200); }
-}
 
 // ---------- data & stats ----------
 function computeStats() {
@@ -721,8 +684,12 @@ function namesByMonth() {
   months.forEach(m => {
     let fs = 20;
     for (; fs > 9; fs -= .5) if (flow(m.people, fs).height <= R.h) break;
-    m.fs = fs; m.items = flow(m.people, fs).out;
+    const f = flow(m.people, fs);
+    m.fs = fs; m.items = f.out; m.h = f.height;
   });
+  // the header holds still at the top; each month's names are centred in the room below it
+  months.forEach(m => { const dy = Math.max(0, (R.h - m.h) / 2); m.items.forEach(it => { it.y += dy; }); });
+  const hy = R0.y;
   const T = new Map();
   P.forEach(p => T.set(p, HIDE));
   const t0 = performance.now(), dwell = reduced ? 1e9 : 2600;
@@ -735,11 +702,11 @@ function namesByMonth() {
     if (page !== wall.page) { wall.page = page; wall.items = wall.people = m.items; wall.fs = m.fs; }
     const a = wall.hover != null ? 1 : Math.min(1, (since(now) % dwell) / 300);
     g.textAlign = 'left';
-    g.fillStyle = pal.ink; g.font = `600 24px ${SERIF}`; g.fillText(m.month, R0.x, R0.y + 22);
+    g.fillStyle = pal.ink; g.font = `600 24px ${SERIF}`; g.fillText(m.month, R0.x, hy + 22);
     g.fillStyle = pal.muted; g.font = `400 12px ${SANS}`;
-    g.fillText(`${m.people.length} ${m.people.length === 1 ? 'name' : 'names'} · month ${page + 1} of ${months.length} · tap a name`, R0.x, R0.y + 41);
+    g.fillText(`${m.people.length} ${m.people.length === 1 ? 'name' : 'names'} · month ${page + 1} of ${months.length} · tap a name`, R0.x, hy + 41);
     const bw = R0.w / months.length;
-    months.forEach((mm, i) => { g.fillStyle = i === page ? pal.S : pal.hair; g.fillRect(R0.x + i * bw, R0.y + 50, Math.max(1, bw - 2), 3); });
+    months.forEach((mm, i) => { g.fillStyle = i === page ? pal.S : pal.hair; g.fillRect(R0.x + i * bw, hy + 50, Math.max(1, bw - 2), 3); });
     g.globalAlpha = a;
     m.items.forEach((it, i) => {
       const lit = wall.hover === i;
@@ -810,7 +777,7 @@ function mapLayout({fadeKilled, women, quiet}) {
   const R = region(), L = data.localities, {lng0, lng1, lat0, lat1} = MAP;
   const kx = Math.cos(31.5 * Math.PI / 180);
   const labelRoom = W < 520 ? 70 : 150;
-  // wide: the full height, centred right of the cards, the sea and neighbours filling the sides; narrow: everything above the caption
+  // wide: the full height, centred right of the cards, the sea and neighbours filling the sides; narrow: the whole screen
   const top = narrow() ? R.y : H * .03, tall = narrow() ? R.h : H * .94;
   const s = W >= 900 ? tall / (lat1 - lat0) : Math.min((W - 16) / ((lng1 - lng0) * kx), tall / (lat1 - lat0));
   const ox = (W >= 900 ? R.x + R.w / 2 : W / 2) - (35.0 - lng0) * kx * s, oy = top + (tall - (lat1 - lat0) * s) / 2;
@@ -917,7 +884,6 @@ function go(step, instant) {
     }, 3200);
   } else wall = null;
   canvas.setAttribute('aria-label', (document.querySelector(`[data-step="${step}"]`)?.textContent || '').trim().replace(/\s+/g, ' '));
-  showCaption(step, instant);
   tip.style.opacity = 0;
   kick();
 }
@@ -953,7 +919,7 @@ function resize() {
   W = canvas.clientWidth; H = canvas.clientHeight;
   canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
   hold = null;
-  if (data) { measureCaptions(); go(current, true); }
+  if (data) go(current, true);
 }
 
 // ---------- hover ----------
@@ -1229,13 +1195,16 @@ Promise.all(['data/wounded.json', 'geo/region.json'].map(u => fetch(u).then(r =>
   const start = () => {
     resize();
     go('field', true);
-    // the step whose box spans the middle of the window is the current one; a scroll check rather than an
-    // IntersectionObserver, whose rootMargin is ignored when the page is embedded in a cross-origin frame
+    // wide: the step whose box spans the middle of the window is the current one; narrow: the last step whose
+    // card has come up past the lower fifth of the screen, so the chart changes as its text arrives. A scroll check
+    // rather than an IntersectionObserver, whose rootMargin is ignored when the page is embedded in a cross-origin frame
     const steps = [...document.querySelectorAll('.step')];
     let queued = false;
+    const arrived = st => (st.classList.contains('hero') ? st : st.querySelector('.card')).getBoundingClientRect().top <= innerHeight * .8;
     const pick = () => {
       queued = false;
-      const mid = innerHeight / 2, hit = steps.find(st => { const r = st.getBoundingClientRect(); return r.top <= mid && r.bottom > mid; });
+      const mid = innerHeight / 2;
+      const hit = narrow() ? steps.findLast(arrived) : steps.find(st => { const r = st.getBoundingClientRect(); return r.top <= mid && r.bottom > mid; });
       if (hit && hit.dataset.step !== current) go(hit.dataset.step);
     };
     addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(pick); } }, {passive: true});
