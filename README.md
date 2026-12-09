@@ -37,6 +37,21 @@ and the women's story summaries come from the data in each script where the Magr
 Latin letters stays Latin, and a summary not yet translated shows in English. The translations are drafts for
 Gun Free Kitchen Tables to review.
 
+## Checking the data
+
+`qa/` checks the approved incidents before they reach the story: dates that drop an incident out of the
+window, deaths a report records but the incident does not, duplicates, wrong towns, misattached articles, and
+questions of scope for GFKT to decide. `qa/CHECKS.md` describes every check and how a curator resolves it.
+
+```bash
+../IncidentAggregator/.venv2/Scripts/python.exe qa/audit.py gfkt_data      # every check, into qa/out/
+uv run --no-project --with openpyxl python qa/worklist.py                   # the curators' workbook
+```
+
+`qa/checks.sql` holds the main checks as plain SQL for the Magrefa MCP's `sql_query`, so a Claude Code session
+connected to the instance can run them, and fix what they find, without database access (see
+`.claude/skills/data-qa/`).
+
 The map outlines in `geo/region.json` are cut from Natural Earth's public-domain 1:10m countries. To
 rebuild them, download `ne_10m_admin_0_countries.geojson` and `ne_10m_admin_0_disputed_areas.geojson` from
 github.com/nvkelso/natural-earth-vector and run
