@@ -15,7 +15,7 @@
 <meta name="robots" content="noindex, nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=Frank+Ruhl+Libre:wght@400;500;700&family=Suez+One&family=IBM+Plex+Sans+Hebrew:wght@400;500;600;700&family=Amiri:ital,wght@0,400;0,700;1,400&family=Aref+Ruqaa:wght@700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=Frank+Ruhl+Libre:wght@900&family=Noto+Serif+Hebrew:wght@400;600;700&family=IBM+Plex+Sans+Hebrew:wght@400;500;600;700&family=Amiri:ital,wght@0,400;0,700;1,400&family=Aref+Ruqaa:wght@700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE hushed, exact, a newspaper graphics desk writing about people
    IDEA a memorial register: every person shot is one mark, and the marks are never aggregated away
@@ -185,9 +185,9 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(5vw,16px) 48px;font-size:13p
 .langs a[aria-current=true]{font-weight:600}
 .i18n-pending body{visibility:hidden}
 html[dir=rtl] *{letter-spacing:normal!important}
-html[lang=he]{--serif:"Frank Ruhl Libre","Source Serif 4",Georgia,serif;--sans:"IBM Plex Sans Hebrew","Libre Franklin",Arial,sans-serif;--display:"Suez One","Frank Ruhl Libre",serif}
+html[lang=he]{--serif:"Noto Serif Hebrew","Source Serif 4",Georgia,serif;--sans:"IBM Plex Sans Hebrew","Libre Franklin",Arial,sans-serif;--display:"Frank Ruhl Libre",serif}
 html[lang=ar]{--serif:"Amiri","Source Serif 4",Georgia,serif;--sans:"IBM Plex Sans Arabic","Libre Franklin",Arial,sans-serif;--display:"Aref Ruqaa","Amiri",serif}
-html[lang=he] h1,html[lang=he] h2{font-family:var(--display);font-weight:400}
+html[lang=he] h1,html[lang=he] h2{font-family:var(--display);font-weight:900}
 html[lang=ar] h1,html[lang=ar] h2{font-family:var(--display);font-weight:700}
 html[lang=ar] body{line-height:1.75}
 /* Amiri sits small beside Latin faces at the same size */
@@ -303,7 +303,7 @@ const tip = document.getElementById('tip');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const FACES = {
   en: ['"Libre Franklin","Helvetica Neue",Arial,sans-serif', '"Source Serif 4",Georgia,serif'],
-  he: ['"IBM Plex Sans Hebrew","Libre Franklin",Arial,sans-serif', '"Frank Ruhl Libre","Source Serif 4",Georgia,serif'],
+  he: ['"IBM Plex Sans Hebrew","Libre Franklin",Arial,sans-serif', '"Noto Serif Hebrew","Source Serif 4",Georgia,serif'],
   ar: ['"IBM Plex Sans Arabic","Libre Franklin",Arial,sans-serif', '"Amiri","Source Serif 4",Georgia,serif'],
 };
 const [SANS, SERIF] = FACES[document.documentElement.lang] || FACES.en;
