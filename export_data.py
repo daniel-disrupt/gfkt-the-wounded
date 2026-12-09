@@ -37,6 +37,7 @@ MAX_SOURCES = 8
 BOUNDS = {"lat": (29.3, 33.5), "lng": (34.1, 36.0)}
 
 HEB_ARAB = re.compile(r"[֐-׿؀-ۿ]")
+SCRIPT = {"he": re.compile(r"[֐-׿]"), "ar": re.compile(r"[؀-ۿ]")}
 LATIN = re.compile(r"[A-Za-z]")
 # descriptions the extractor sometimes puts where a name belongs
 NOT_A_NAME = re.compile(
@@ -101,6 +102,21 @@ def display_name(value):
     return candidates[0]
 
 
+def local_name(value, lang):
+    """The name in the Hebrew or Arabic reader's own script, from whichever language slot the record filed it under."""
+    if not isinstance(value, dict):
+        return None
+    for key in (lang, *value):
+        text = value.get(key)
+        if not isinstance(text, str):
+            continue
+        text = PARENTHETICAL.sub(" ", MEMORIAL.sub(" ", text)).strip(" -,\"'")
+        text = " ".join(w for w in text.split() if not LATIN.search(w))
+        if len(text) >= 3 and SCRIPT[lang].search(text) and not NOT_A_NAME.search(text) and not INITIALS.match(text):
+            return text
+    return None
+
+
 def age_of(value):
     """The age where the languages agree, or the Hebrew/Arabic record, which the source articles are written in."""
     if not isinstance(value, dict):
@@ -115,13 +131,13 @@ def age_of(value):
     return ages.get("he", ages.get("ar", ages.get("en")))
 
 
-def clean_summary(summary):
-    text = summary.get("en") if isinstance(summary, dict) else summary
+def clean_summary(summary, lang="en"):
+    text = summary.get(lang) if isinstance(summary, dict) else summary if lang == "en" else None
     if not isinstance(text, str):
         return None
     text = re.split(r"\n|\|", text)[0]
-    sentences = re.split(r"(?<=[.!?])\s+", text.strip())
-    kept = [s for s in sentences if s and not HEB_ARAB.search(s)]
+    sentences = re.split(r"(?<=[.!?؟])\s+", text.strip())
+    kept = [s for s in sentences if s and (lang != "en" or not HEB_ARAB.search(s))]
     return " ".join(kept).strip() or None
 
 
@@ -221,9 +237,14 @@ def main():
                 "a": IDENTITY.get(norm(v.get("identity"))),
                 "r": relation,
             }
+            # only someone the English pass judged named gets a name in the other scripts
             name = display_name(v.get("name"))
             if name:
                 record["nm"] = name
+                for lang, key in (("he", "nh"), ("ar", "na")):
+                    local = local_name(v.get("name"), lang)
+                    if local and local != name:
+                        record[key] = local
             shot.append(record)
         victims.extend(shot)
         if shot and n_outlets:
@@ -236,8 +257,10 @@ def main():
                 "licensed": {"yes": 1, "no": 0}.get(norm(data.get("legal_firearm"))),
                 "owner": norm(data.get("firearm_owner")) or None,
                 "summary": clean_summary(data.get("summary")),
+                "summary_he": clean_summary(data.get("summary"), "he"),
+                "summary_ar": clean_summary(data.get("summary"), "ar"),
                 "src": sources_of(reports.get(row["id"], [])),
-                "women": [{k: v.get(k) for k in ("nm", "ag", "s")} for v in women],
+                "women": [{"nm": v.get("nm"), "ag": v["ag"], "s": v["s"], **{k: v[k] for k in ("nh", "na") if k in v}} for v in women],
                 "others": len(shot) - len(women),
             })
 

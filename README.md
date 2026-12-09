@@ -28,6 +28,15 @@ to them, the number of outlets that covered the incident, and their name where a
 (descriptions such as "unknown" or "a young man" are filtered out). It also holds the cleaned summaries
 of incidents in which women were shot by a relative or partner.
 
+## Hebrew and Arabic
+
+`?lang=he` and `?lang=ar` (or the `/he/` and `/ar/` folders, which forward there) show the story in Hebrew or
+Arabic, right to left, with every chart but the maps mirrored. English is written in `index.html`; the other two
+languages live in `i18n.js`, keyed the same way, so translators edit that file alone. People's names, town names
+and the women's story summaries come from the data in each script where the Magrefa has them; a name only held in
+Latin letters stays Latin, and a summary not yet translated shows in English. The translations are drafts for
+Gun Free Kitchen Tables to review.
+
 The map outlines in `geo/region.json` are cut from Natural Earth's public-domain 1:10m countries. To
 rebuild them, download `ne_10m_admin_0_countries.geojson` and `ne_10m_admin_0_disputed_areas.geojson` from
 github.com/nvkelso/natural-earth-vector and run
