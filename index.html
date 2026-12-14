@@ -75,30 +75,60 @@ h1{font-family:var(--display);font-weight:700;font-size:clamp(44px,7vw,84px);lin
 .rmonth h3 span,.rmonth h3 small{unicode-bidi:isolate}
 .rmonth h3 small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
 /* the names stand in even columns; a group killed together spans as many columns as it has names */
-.register{--cols:5}
+.register,.pstage{--cols:5}
 @media(max-width:1439px){.register{--cols:4}}
-@media(max-width:999px){.register{--cols:3}}
-@media(max-width:620px){.register{--cols:2}}
+@media(max-width:1239px){.pstage{--cols:4}}
+@media(max-width:999px){.register,.pstage{--cols:3}}
+@media(max-width:620px){.register,.pstage{--cols:2}}
 .rmonth ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-auto-flow:row dense;gap:16px 24px;align-items:start}
-.rmonth button{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;justify-self:start;max-width:100%}
-.rmonth button bdi{font-size:17px;line-height:1.3}
-.rmonth button span{font:12px/1.4 var(--sans);color:var(--muted);min-height:1.4em}
-.rmonth button:hover bdi,.rmonth button[aria-expanded=true] bdi{color:var(--red)}
-.rmonth button:hover bdi{text-decoration:underline;text-decoration-color:var(--hair);text-underline-offset:3px}
-.rmonth button:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.rmonth ul button,.pstage button{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;justify-self:start;max-width:100%}
+.rmonth ul button bdi,.pstage button bdi{font-size:17px;line-height:1.3}
+.rmonth ul button span,.pstage button span{font:12px/1.4 var(--sans);color:var(--muted);min-height:1.4em}
+.rmonth ul button:hover bdi,.pstage button:hover bdi,.rmonth ul button[aria-expanded=true] bdi,.pstage button[aria-expanded=true] bdi{color:var(--red)}
+.rmonth ul button:hover bdi,.pstage button:hover bdi{text-decoration:underline;text-decoration-color:var(--hair);text-underline-offset:3px}
+.rmonth ul button:focus-visible,.pstage button:focus-visible{outline:2px solid var(--red);outline-offset:2px}
 /* people killed in the same shooting are tied together by a bracket beneath them */
-.rmonth .together{grid-column:span min(var(--n),var(--cols));display:grid;grid-template-columns:subgrid;row-gap:10px;align-items:start;position:relative;padding-bottom:12px}
-.rmonth .together::after,.rkey i{content:"";position:absolute;inset-inline:-6px;bottom:0;height:7px;border:1.5px solid var(--muted);border-top:0}
+.rmonth .together,.pstage .together{grid-column:span min(var(--n),var(--cols));display:grid;grid-template-columns:subgrid;row-gap:10px;align-items:start;position:relative;padding-bottom:12px}
+.rmonth .together::after,.pstage .together::after,.pkey i.b{content:"";position:absolute;inset-inline:-6px;bottom:0;height:7px;border:1.5px solid var(--muted);border-top:0}
 /* the bracket ends as far past the last name as it starts before the first: --end is measured in script */
-.rmonth .together::after{inset-inline-end:calc(var(--end,0px) - 6px)}
-.rkey{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:13px;color:var(--muted);margin:0 0 18px!important}
-.rkey i{position:relative;display:inline-block;width:46px;flex:none;top:-3px;inset-inline:auto}
-.rkey a{margin-inline-start:auto;color:var(--red);text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
-/* the dead whose names were never reported close their month, with the chart's hollow dot */
-.rmonth .unnamed{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:16px;line-height:1.3;padding-top:2px}
-.rmonth .unnamed::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;border:1.5px solid var(--ink)}
+.rmonth .together::after,.pstage .together::after{inset-inline-end:calc(var(--end,0px) - 6px)}
+/* one key for every mark: the strip's dots and the brackets among the names */
+.pkey{display:flex;flex-wrap:wrap;align-items:center;gap:6px 20px;font-size:13px;color:var(--muted);margin:10px 0 0!important}
+.pkey span{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.pkey i{display:inline-block;flex:none;position:relative}
+.pkey i.f,.pkey i.u{width:8px;height:8px;border-radius:50%;background:var(--ink)}
+.pkey i.u{background:none;border:1.5px solid var(--ink);box-sizing:border-box}
+.pkey i.b{position:relative;inset:auto;width:34px;top:-3px}
+.allnames .pkey{margin:0 0 18px!important}
+/* the month player: one month's names at a time, chosen on a strip of the months drawn as dots */
+.player{border-top:1px solid var(--hair);padding-top:16px}
+.phead{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin:20px 0 12px}
+#names{padding-top:clamp(40px,4.5vw,64px);padding-bottom:40px}
+#names .lede{margin-bottom:20px}
+.phead h3{margin:0;font-size:clamp(24px,2.6vw,30px);line-height:1.15}
+.pcount{font-size:13px;color:var(--muted);unicode-bidi:isolate}
+.pstage ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-auto-flow:row dense;gap:12px 20px;align-items:start}
+@media(min-width:1240px){.pstage button bdi{font-size:16px!important}}
+.pctl{display:flex;align-items:flex-end;gap:14px}
+.pplay{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid var(--hair);background:var(--bg);color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0;margin-bottom:16px}
+.pplay svg{width:13px;height:13px;fill:currentColor}
+html[dir=rtl] .pplay svg{transform:scaleX(-1)}
+.pstrip{flex:1;display:flex;gap:6px;touch-action:none;user-select:none}
+.mbtn{all:unset;flex:1 1 0;min-width:0;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-end;position:relative;padding-bottom:18px}
+.mbtn .dots{display:flex;flex-wrap:wrap-reverse;justify-content:center;gap:2px;padding:0 1px}
+.mbtn .dots i{width:5px;height:5px;border-radius:50%;background:var(--k);opacity:.4}
+.mbtn .dots i.u{background:none;border:1px solid var(--k);box-sizing:border-box}
+.mbtn:hover .dots i{opacity:.75}
+.mbtn[aria-current=true] .dots i{background:var(--ink);opacity:1}
+.mbtn[aria-current=true] .dots i.u{background:none;border-color:var(--ink)}
+.mbtn b{position:absolute;bottom:0;inset-inline-start:0;font-size:11px;font-weight:400;color:var(--muted);white-space:nowrap}
+.mbtn::after{content:"";position:absolute;bottom:14px;inset-inline-start:0;height:2px;width:calc(var(--p,0) * 100%);background:var(--ink)}
+.mbtn:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.allnames summary{display:inline-block;line-height:20px;padding:12px 16px;border:1px solid var(--ink);cursor:pointer;font-size:14px;list-style:none}
+.allnames summary::-webkit-details-marker{display:none}
+.allnames[open] summary{margin-bottom:24px}
 /* a name opens the date and the reports it came from */
-.ntip{position:absolute;z-index:3;background:var(--bg);border:1px solid var(--ink);box-shadow:0 4px 16px rgba(0,0,0,.12);padding:12px 16px 14px;font-size:13px;line-height:1.5;width:max-content;max-width:min(340px,calc(100% - 16px))}
+.ntip{position:absolute;z-index:6;background:var(--bg);border:1px solid var(--ink);box-shadow:0 4px 16px rgba(0,0,0,.12);padding:12px 16px 14px;font-size:13px;line-height:1.5;width:max-content;max-width:min(340px,calc(100% - 16px))}
 .ntip:focus{outline:none}
 .ntip b{display:block;font:600 18px/1.3 var(--serif);margin-bottom:2px}
 .ntip .when{display:block;color:var(--muted);margin-bottom:6px}
@@ -107,10 +137,13 @@ h1{font-family:var(--display);font-weight:700;font-size:clamp(44px,7vw,84px);lin
   .rmonth{grid-template-columns:minmax(0,1fr);gap:4px;padding:0 0 14px}
   .rmonth h3{top:2px;z-index:1;background:var(--bg);padding:10px 0 4px}
   .rmonth h3 small{display:inline;margin-inline-start:10px}
-  .rmonth ul{gap:10px 16px}
-  .rmonth .unnamed{font-size:15px}
-  .rmonth button bdi{font-size:15px;line-height:1.25}
-  .rmonth button span{font-size:11px;line-height:1.3}
+  .rmonth ul,.pstage ul{gap:10px 16px}
+  .pstrip{gap:3px}
+  .mbtn .dots{gap:1px}
+  .mbtn .dots i{width:3px;height:3px}
+
+  .rmonth ul button bdi,.pstage button bdi{font-size:15px;line-height:1.25}
+  .rmonth ul button span,.pstage button span{font-size:11px;line-height:1.3}
 }
 .more{font-size:14px;margin-top:1em!important}
 .more a{color:var(--red);text-decoration:underline;text-underline-offset:3px}
@@ -170,6 +203,8 @@ h1{font-family:var(--display);font-weight:700;font-size:clamp(44px,7vw,84px);lin
 .tnote{font-size:15px;margin:18px 0 0}
 .tnote a{color:var(--red)}
 .band{max-width:1240px;margin:0 auto;padding:clamp(48px,7vw,96px) max(5vw,16px) 56px;border-top:1px solid var(--hair)}
+/* on a laptop the chapter rail sits at the right edge: content always stops short of it */
+@media(min-width:900px){.band{padding-inline-end:max(5vw,64px)}}
 .band h2{font-size:clamp(28px,3.4vw,40px);line-height:1.1;letter-spacing:-.01em;margin:0 0 16px;text-wrap:balance}
 .band p{margin:0 0 1em;max-width:62ch}
 .band .small{font-size:15px;line-height:1.55;color:var(--muted)}
@@ -283,12 +318,15 @@ html[dir=rtl] .stripax span:last-child{transform:translateX(100%)}
           <p>These are the <b data-k="namedKn"></b> people killed whose names the reports gave, month by month in the order they died.</p>
         </div>
         <div>
-          <p class="small">Under each name, their age and town, where the reports gave them. <span class="hov">Click</span><span class="tap">Tap</span> a name for the date and the news reports it came from. Names are spelled as the reports gave them.</p>
+          <p class="small">Under each name, their age and town. The months play in turn: pause, or pick any month on the strip below. <span class="hov">Click</span><span class="tap">Tap</span> a name for the date and the news reports. All the names are also listed together at the end of the page.</p>
         </div>
       </div>
-      <p class="rkey sans"><i></i>Killed in the same shooting<a href="#wounded">Skip past the names ↓</a></p>
-      <ol class="register" id="register"></ol>
-      <div class="ntip sans" id="ntip" role="region" aria-live="polite" hidden></div>
+      <div class="player" id="nplayer">
+        <div class="pctl sans"><button class="pplay" id="pplay" type="button"></button><div class="pstrip" id="pstrip" role="group" aria-label="Months"></div></div>
+        <p class="pkey sans"><span><i class="f"></i>Named</span><span><i class="u"></i>Never named</span><span><i class="b"></i>Killed in the same shooting</span></p>
+        <div class="phead"><h3 id="pmonth"></h3><span class="pcount sans" id="pcount"></span></div>
+        <div class="pstage" id="pstage" aria-live="polite"></div>
+      </div>
     </section>
     </div>
     <section class="step" data-step="all" id="wounded" data-chapter="The wounded"><div class="card"><p>Because the dead are not most of the people who were shot.</p><p>For every person killed, <b data-k="ratioWords"></b> more were hit by gunfire and lived: <b data-k="wounded"></b> people, the most seriously hurt closest to the dead.</p></div></section>
@@ -343,6 +381,16 @@ html[dir=rtl] .stripax span:last-child{transform:translateX(100%)}
   <div id="townout" aria-live="polite"></div>
 </section>
 
+<section class="band" id="allnames">
+  <h2>All the names</h2>
+  <p class="small">Every person killed whose name was reported, July 2024 to June 2026, month by month. Names are spelled as the reports gave them.</p>
+  <details class="allnames">
+    <summary class="sans">Show all <span data-k="namedKn"></span> names</summary>
+    <p class="pkey sans"><span><i class="f"></i>Named</span><span><i class="u"></i>Never named</span><span><i class="b"></i>Killed in the same shooting</span></p>
+    <ol class="register" id="register"></ol>
+  </details>
+</section>
+
 <section class="band" id="data" data-chapter="About the data">
   <div class="cols">
     <div>
@@ -360,6 +408,7 @@ html[dir=rtl] .stripax span:last-child{transform:translateX(100%)}
   </div>
 </section>
 <nav class="rail sans" id="rail" aria-label="Chapters"><span class="track"><span class="fill"></span></span></nav>
+<div class="ntip sans" id="ntip" role="region" aria-live="polite" hidden></div>
 <footer class="sans"><span class="foot">Data: Gun Free Kitchen Tables, the Magrefa. Snapshot exported <span data-k="exported"></span>.</span><p class="langs sans"><a href="./" hreflang="en" lang="en">English</a><a href="?lang=he" hreflang="he" lang="he">עברית</a><a href="?lang=ar" hreflang="ar" lang="ar">العربية</a></p></footer>
 
 <script>
@@ -407,7 +456,8 @@ const STR_EN = {
   geo: {},
   age: a => `Age ${a}`,
   killedOn: d => `Killed ${d}`,
-  unnamedInMonth: n => n === 1 ? 'and 1 person whose name was never reported' : `and ${n} people whose names were never reported`,
+  stripLabel: 'Months',
+  monthCount: (n, u) => `${n} named` + (u ? ` · ${u} never named` : ''),
   keyNamed: 'Named in a report', keyNever: 'Never named',
   noTown: 'Town not recorded',
   withAge: (label, a) => `${label}, age ${a}`,
@@ -1110,7 +1160,7 @@ canvas.addEventListener('pointerleave', e => { if (e.pointerType === 'touch') re
 // ---------- the register of the named dead ----------
 // every person killed whose name was reported, grouped by the month they died; a name shows who they were on hover, focus or tap
 function renderNames() {
-  const host = document.getElementById('register'), box = document.getElementById('ntip'), sect = document.getElementById('names');
+  const host = document.getElementById('register'), box = document.getElementById('ntip');
   // every person killed, in the order they died, month by month; those never named are counted at the end of their month
   const killed = data.victims.filter(v => v.s === 'K').sort((a, b) => a.d - b.d || a.i - b.i);
   const named = killed.filter(v => v.nm);
@@ -1118,38 +1168,133 @@ function renderNames() {
   named.forEach(v => perShooting.set(v.i, (perShooting.get(v.i) || 0) + 1));
   const months = [];
   for (const v of killed) {
-    const m = fdate(S.dateOf(v.d), 'month');
-    if (!months.length || months[months.length - 1].m !== m) months.push({m, named: [], unnamed: 0});
-    if (v.nm) months[months.length - 1].named.push(v); else months[months.length - 1].unnamed++;
+    const date = S.dateOf(v.d), m = fdate(date, 'month');
+    if (!months.length || months[months.length - 1].m !== m) months.push({m, date, named: [], unnamed: 0, all: []});
+    const mo = months[months.length - 1];
+    mo.all.push(v);
+    if (v.nm) mo.named.push(v); else mo.unnamed++;
   }
   const index = new Map(named.map((v, i) => [v, i]));
-  for (const mo of months) {
-    const li = el('li', 'rmonth'), h = el('h3'), ul = el('ul');
-    h.append(el('span', null, mo.m), el('small', null, mo.named.length));
-    li.append(h, ul); host.append(li);
+  // one month's names in columns, people killed together under one bracket
+  const listFor = mo => {
+    const ul = el('ul');
     let group = null;
     for (const v of mo.named) {
       const town = v.l == null ? null : locName(data.localities[v.l]);
       const b = el('button'); b.type = 'button'; b.dataset.i = index.get(v);
+      b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-controls', 'ntip');
       b.append(el('bdi', null, nameOf(v)), el('span', null, [v.ag, town].filter(x => x != null).join(' · ')));
       if (perShooting.get(v.i) > 1) {
         if (!group || group.dataset.i != v.i) { group = el('li', 'together'); group.dataset.i = v.i; group.style.setProperty('--n', perShooting.get(v.i)); ul.append(group); }
         group.append(b);
       } else { group = null; const item = el('li'); item.append(b); ul.append(item); }
     }
-    if (mo.unnamed) ul.append(el('li', 'unnamed', tr('unnamedInMonth', mo.unnamed)));
-  }
+    return ul;
+  };
   // each bracket stops where its widest-reaching name ends
-  const fitBrackets = () => host.querySelectorAll('.together').forEach(g => {
+  const fitBrackets = root => root.querySelectorAll('.together').forEach(g => {
     const r = g.getBoundingClientRect(), bs = [...g.querySelectorAll('button')].map(b => b.getBoundingClientRect());
+    if (!r.width) return;
     const end = RTL ? Math.min(...bs.map(b => b.left)) - r.left : r.right - Math.max(...bs.map(b => b.right));
     g.style.setProperty('--end', Math.max(0, end) + 'px');
   });
-  fitBrackets();
-  addEventListener('resize', fitBrackets);
-  if (document.fonts) document.fonts.ready.then(fitBrackets);
+
+  // the full list, at the end of the page, folded until asked for
+  for (const mo of months) {
+    const li = el('li', 'rmonth'), h = el('h3');
+    h.append(el('span', null, mo.m), el('small', null, tr('monthCount', mo.named.length, mo.unnamed)));
+    li.append(h, listFor(mo)); host.append(li);
+  }
+  const fold = host.closest('details');
+  fold.addEventListener('toggle', () => { if (fold.open) fitBrackets(host); });
+
+  // a name's panel, shared by the player and the full list (opened further down)
   let open = null;
-  const hide = () => { if (open) open.setAttribute('aria-expanded', 'false'); open = null; box.hidden = true; };
+  const hide = () => { if (open) open.setAttribute('aria-expanded', 'false'); open = null; box.hidden = true; hold &= ~2; };
+  // ---- the month player
+  const stage = document.getElementById('pstage'), strip = document.getElementById('pstrip'), btn = document.getElementById('pplay');
+  const head = document.getElementById('pmonth'), count = document.getElementById('pcount'), player = document.getElementById('nplayer');
+  const DWELL = 4500;
+  strip.setAttribute('aria-label', tr('stripLabel'));
+  const cols = months.map((mo, i) => {
+    const b = el('button', 'mbtn'); b.type = 'button';
+    b.setAttribute('aria-label', `${mo.m}: ${tr('monthCount', mo.named.length, mo.unnamed)}`);
+    const dots = el('span', 'dots');
+    mo.all.forEach(v => dots.append(el('i', v.nm ? null : 'u')));
+    b.append(dots);
+    const jan = mo.date.getUTCMonth() === 0;
+    if (i === 0 || jan) b.append(el('b', null, jan ? String(mo.date.getUTCFullYear()) : fdate(mo.date, 'mon')));
+    b.addEventListener('click', () => { pick(i); setPlaying(false); });
+    strip.append(b);
+    return b;
+  });
+  let cur = -1, playing = false, elapsed = 0, last = 0, seen = false, hold = 0, raf = 0;
+  const pick = i => {
+    if (i === cur) return;
+    hide();
+    if (cur >= 0) { cols[cur].removeAttribute('aria-current'); cols[cur].style.removeProperty('--p'); }
+    cur = i; elapsed = 0;
+    cols[i].setAttribute('aria-current', 'true');
+    const mo = months[i];
+    head.textContent = mo.m; count.textContent = tr('monthCount', mo.named.length, mo.unnamed);
+    stage.replaceChildren(listFor(mo));
+    fitBrackets(stage);
+    if (!reduced) stage.animate([{opacity: 0}, {opacity: 1}], {duration: 260, easing: 'ease-out'});
+  };
+  const setIcon = state => { btn.innerHTML = ICONS[state]; btn.setAttribute('aria-label', tr('playLabel')[state]); };
+  // any use of the controls counts as the reader having seen it, so the first-view autoplay cannot override their choice
+  const setPlaying = on => {
+    playing = on; seen = true;
+    setIcon(on ? 'pause' : cur === months.length - 1 && elapsed >= DWELL ? 'replay' : 'play');
+    if (on) { last = performance.now(); if (!raf) raf = requestAnimationFrame(tick); }
+  };
+  // time passes only while playing, on screen and not held by the reader's pointer or an open name
+  const tick = now => {
+    raf = 0;
+    if (!playing) return;
+    const dt = now - last; last = now;
+    if (!hold && onScreen()) {
+      elapsed += dt;
+      cols[cur].style.setProperty('--p', Math.min(1, elapsed / DWELL));
+      if (elapsed >= DWELL) {
+        if (cur === months.length - 1) { setPlaying(false); return; }
+        pick(cur + 1);
+      }
+    }
+    raf = requestAnimationFrame(tick);
+  };
+  const onScreen = () => { const r = player.getBoundingClientRect(); return r.top < innerHeight * .75 && r.bottom > innerHeight * .25; };
+  btn.addEventListener('click', () => {
+    if (playing) return setPlaying(false);
+    if (cur === months.length - 1 && elapsed >= DWELL) { pick(0); }
+    setPlaying(true);
+  });
+  // dragging along the strip moves through the months
+  let dragging = false;
+  const monthAt = e => { const b = document.elementFromPoint(e.clientX, e.clientY)?.closest('.mbtn'); return b ? cols.indexOf(b) : -1; };
+  strip.addEventListener('pointerdown', e => { dragging = true; strip.setPointerCapture(e.pointerId); const i = monthAt(e); if (i >= 0) { pick(i); setPlaying(false); } });
+  strip.addEventListener('pointermove', e => { if (!dragging) return; const i = monthAt(e); if (i >= 0) pick(i); });
+  addEventListener('pointerup', () => { dragging = false; });
+  strip.addEventListener('keydown', e => {
+    const step = {ArrowRight: RTL ? -1 : 1, ArrowLeft: RTL ? 1 : -1, Home: -99, End: 99}[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const i = Math.max(0, Math.min(months.length - 1, cur + step));
+    pick(i); setPlaying(false); cols[i].focus();
+  });
+  stage.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') hold |= 1; });
+  stage.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') hold &= ~1; });
+  // the controls sit above the names, so they stay put however many names a month holds
+  pick(0);
+  let sizeTimer = 0;
+  const refit = () => { fitBrackets(stage); if (fold.open) fitBrackets(host); };
+  addEventListener('resize', () => { clearTimeout(sizeTimer); sizeTimer = setTimeout(refit, 150); });
+  if (document.fonts) document.fonts.ready.then(refit);
+  setIcon('play');
+  // it starts playing the first time it comes into view, unless the reader prefers less motion
+  addEventListener('scroll', () => { if (!seen && onScreen()) { seen = true; if (!reduced) setPlaying(true); } }, {passive: true});
+
+  // ---- a name opens the date and the reports it came from
   const show = (b, byKey) => {
     hide();
     const v = named[b.dataset.i];
@@ -1157,16 +1302,15 @@ function renderNames() {
     const src = el('p', 'tsrc', '…');
     box.replaceChildren(nm, el('span', 'when', tr('killedOn', fdate(S.dateOf(v.d), 'long'), v.g)), src);
     sourcesFor().then(map => { if (open === b) fillSources(src, map[v.i]); }).catch(() => { src.textContent = tr('noReport'); });
-    box.hidden = false; open = b; b.setAttribute('aria-expanded', 'true');
-    // under the name, kept inside the section; above it when there is no room below on screen
-    const r = b.getBoundingClientRect(), o = sect.getBoundingClientRect(), bw = box.offsetWidth, bh = box.offsetHeight + 40;
-    const start = RTL ? r.right - o.left - bw : r.left - o.left;
-    box.style.left = Math.max(8, Math.min(start, o.width - bw - 8)) + 'px';
-    box.style.top = (r.bottom + bh + 10 > innerHeight ? r.top - o.top - bh + 32 : r.bottom - o.top + 8) + 'px';
+    box.hidden = false; open = b; b.setAttribute('aria-expanded', 'true'); hold |= 2;
+    // under the name, on the page; above it when there is no room below on screen
+    const r = b.getBoundingClientRect(), bw = box.offsetWidth, bh = box.offsetHeight + 40, W0 = document.documentElement.clientWidth;
+    const start = RTL ? r.right - bw : r.left;
+    box.style.left = Math.max(8, Math.min(start, W0 - bw - 8)) + scrollX + 'px';
+    box.style.top = (r.bottom + bh + 10 > innerHeight ? r.top - bh + 32 : r.bottom + 8) + scrollY + 'px';
     if (byKey) box.focus();
   };
-  host.querySelectorAll('button').forEach(b => { b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-controls', 'ntip'); });
-  host.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); if (open === b) hide(); else show(b, e.detail === 0); });
+  for (const root of [host, stage]) root.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); if (open === b) hide(); else show(b, e.detail === 0); });
   box.tabIndex = -1;
   box.addEventListener('click', e => e.stopPropagation());
   addEventListener('click', () => { if (open) hide(); });
@@ -1443,7 +1587,8 @@ function initRail() {
   };
   addEventListener('scroll', update, {passive: true});
   addEventListener('resize', update);
-  document.addEventListener('pointermove', e => rail.classList.toggle('near', (RTL ? e.clientX : innerWidth - e.clientX) < 220));
+  // the labels open only when the pointer reaches the rail itself, so they never cover the page while it is being read
+  document.addEventListener('pointermove', e => rail.classList.toggle('near', (RTL ? e.clientX : innerWidth - e.clientX) < 72));
   update();
 }
 
