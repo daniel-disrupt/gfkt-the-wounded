@@ -430,7 +430,6 @@ const DAY = 864e5;
 const LOCAL = (window.I18N || {})[document.documentElement.lang];
 const LANG = LOCAL ? document.documentElement.lang : 'en', RTL = LANG !== 'en';
 const STR_EN = {
-  sevLabel: {K: 'Killed', S: 'Wounded, serious condition', M: 'Wounded, moderate condition', L: 'Wounded, lightly'},
   sevShort: {K: 'Killed', S: 'Seriously wounded', M: 'Moderately wounded', L: 'Lightly wounded'},
   sevGroup: {K: 'Killed', S: 'Serious', M: 'Moderate', L: 'Light'},
   ratioWords: r => r > 1.75 && r < 2 ? 'nearly two' : r.toFixed(1),
@@ -459,9 +458,6 @@ const STR_EN = {
   stripLabel: 'Months',
   monthCount: (n, u) => `${n} named` + (u ? ` · ${u} never named` : ''),
   keyNamed: 'Named in a report', keyNever: 'Never named',
-  noTown: 'Town not recorded',
-  withAge: (label, a) => `${label}, age ${a}`,
-  outlets: o => `Reported by ${o} outlet${o > 1 ? 's' : ''}`,
   placeWords: {home: 'at home', vehicle: 'in a car', public: 'in a public place'},
   ownerWords: {civilian: "a civilian's licensed gun", policeman: "a police officer's gun", soldier: "a soldier's gun", 'security guard': "a security guard's gun"},
   nameNotReported: 'Name not reported',
@@ -901,6 +897,11 @@ function mapLayout({fadeKilled, women, quiet, timeline}) {
   const ucols = 14, lean = narrow() || RTL, ux = lean ? R.x : R.x + R.w - ucols * r * 2.4;
   const uy = R.y + R.h - 8;
   unplaced.forEach((p, i) => { const st = style(p); T.set(p, {x: ux + (i % ucols) * r * 2.4 + r, y: uy - Math.floor(i / ucols) * r * 2.4, f: 1, ...st, a: Math.min(st.a, .55), r}); });
+  // each town's cluster, for the hover: its centre and the radius its dots fill
+  const hits = women ? null : [...groups].map(([l, list]) => {
+    const [x, y] = proj(L[l].lng, L[l].lat);
+    return {x, y, rad: r * 1.62 * Math.sqrt(list.length - 1) + r, list, name: locName(L[l])};
+  });
   const highlight = women || quiet || timeline ? [] : fadeKilled ? S.towns.slice().sort((a, b) => b.w - a.w).slice(0, 5) : S.towns.slice(0, 6);
   const labels = highlight.map(t => {
     const [x, y] = proj(L[t.l].lng, L[t.l].lat);
@@ -910,7 +911,7 @@ function mapLayout({fadeKilled, women, quiet, timeline}) {
     const ls = labels.filter(l => l.side === side).sort((a, b) => a.y - b.y);
     ls.forEach((l, i) => { l.ly = Math.max(l.y, i ? ls[i - 1].ly + 34 : R.y + 10); });
   }
-  return {T, stagger: p => p.rnd * 900, duration: 1400, paint: (g, pal) => {
+  return {T, hits, stagger: p => p.rnd * 900, duration: 1400, paint: (g, pal) => {
     paintLand(g, pal, proj, s);
     g.font = `400 12px ${SANS}`; g.fillStyle = pal.muted; g.textAlign = lean ? 'left' : 'right';
     if (unplaced.length && !timeline) g.fillText(W < 520 ? tr('unplacedShort', unplaced.length) : tr('unplacedLong', unplaced.length), lean ? R.x : R.x + R.w, uy - Math.ceil(unplaced.length / ucols) * r * 2.4 - 6);
@@ -929,7 +930,7 @@ function mapLayout({fadeKilled, women, quiet, timeline}) {
 // ---------- the map over time ----------
 // two years play in 22 seconds; each person appears in the week they were shot, the last three weeks glowing
 const PLAY_MS = 22000, GLOW = 21;
-let play = null, dotMod = null, scrubbing = false;
+let play = null, dotMod = null, hits = null, scrubbing = false;
 const playBtn = document.getElementById('play');
 function startPlay() {
   const days = Math.round((new Date(data.meta.end + 'T00:00:00Z') - new Date(data.meta.start + 'T00:00:00Z')) / DAY) + 1, n = Math.ceil(days / 7);
@@ -1063,7 +1064,7 @@ function go(step, instant) {
     p.tx = t.x ?? p.x; p.ty = t.y ?? p.y; p.tr = t.r ?? p.r; p.ta = t.a ?? 0; p.tf = t.f ?? 1;
     p.t0 = now + (dur && L.stagger ? L.stagger(p, i) : 0); p.dur = dur;
   });
-  dotMod = L.mod || null;
+  dotMod = L.mod || null; hits = L.hits || null;
   overlay = L.paint || null; topPaint = L.top || null; overlayUntil = L.until || null; overlayT0 = L.live ? now : now + (dur ? Math.min(dur * .6, 700) : 0);
   canvas.setAttribute('aria-label', (document.querySelector(`[data-step="${step}"]`)?.textContent || '').trim().replace(/\s+/g, ' '));
   tip.style.opacity = 0;
@@ -1111,15 +1112,15 @@ function resize() {
 
 // ---------- hover ----------
 const shortDate = d => fdate(S.dateOf(d), 'short');
+// on the maps, a town's cluster shows its name and how many there were killed and wounded; single dots show nothing
 let tipTimer = 0;
 canvas.addEventListener('pointermove', e => {
   if (e.pointerType === 'touch') return;
-  if (current === 'field' || !S) { tip.style.opacity = 0; return; }
   const rect = canvas.getBoundingClientRect(), mx = e.clientX - rect.left, my = e.clientY - rect.top;
   if (scrubbing) { scrub(mx); return; }
   if (onStrip(mx, my)) { tip.style.opacity = 0; canvas.style.cursor = 'ew-resize'; return; }
-  if (current === 'mapPlay') canvas.style.cursor = '';
-  inspect(mx, my, 6);
+  canvas.style.cursor = '';
+  townAt(mx, my, 4);
 });
 canvas.addEventListener('pointerdown', e => {
   const rect = canvas.getBoundingClientRect(), mx = e.clientX - rect.left, my = e.clientY - rect.top;
@@ -1129,31 +1130,26 @@ canvas.addEventListener('pointerdown', e => {
   scrub(mx);
 });
 addEventListener('pointerup', () => { scrubbing = false; });
-// the person under (mx, my), within slack pixels of their dot, shown in the tip
-function inspect(mx, my, slack) {
-  let best = null, bd = 1e9;
-  for (const p of P) {
-    if (p.a < .5 || (dotMod && !dotMod(p))) continue;
-    const d = (p.x - mx) ** 2 + (p.y - my) ** 2;
-    if (d < bd) { bd = d; best = p; }
+// the town whose cluster is under (mx, my), within slack pixels of its edge; over time, only the people shown so far count
+function townAt(mx, my, slack) {
+  let best = null, bd = Infinity;
+  for (const h of hits || []) {
+    const d = Math.hypot(h.x - mx, h.y - my) - Math.max(h.rad, 5);
+    if (d < bd) { bd = d; best = h; }
   }
-  if (!best || bd > Math.max(64, (best.r + slack) ** 2)) { tip.style.opacity = 0; return false; }
-  const v = best.v, town = v.l == null ? tr('noTown') : locName(data.localities[v.l]);
-  tip.replaceChildren();
-  if (v.nm) { const n = document.createElement('span'); n.className = 'nm'; n.textContent = nameOf(v); tip.append(n); }
-  const s = document.createElement('strong');
-  s.textContent = v.ag != null ? tr('withAge', tr('sevLabel')[v.s], v.ag) : tr('sevLabel')[v.s];
-  tip.append(s, document.createTextNode(`${shortDate(v.d)} · ${town}`));
-  const o = S.outlets.get(v.i);
-  if (o) tip.append(document.createElement('br'), document.createTextNode(tr('outlets', o)));
-  tip.style.left = Math.max(8, Math.min(mx + 14, W - 250)) + 'px'; tip.style.top = Math.max(8, my - 72) + 'px'; tip.style.opacity = 1;
+  const list = best && bd <= slack ? (dotMod ? best.list.filter(p => dotMod(p)) : best.list) : [];
+  if (!list.length) { tip.style.opacity = 0; return false; }
+  const k = list.filter(p => p.v.s === 'K').length, w = list.length - k;
+  const n = document.createElement('span'); n.className = 'nm'; n.textContent = best.name;
+  tip.replaceChildren(n, document.createTextNode([k && tr('nKilled', fmt(k)), w && tr('nWounded', fmt(w))].filter(Boolean).join(' · ')));
+  tip.style.left = Math.max(8, Math.min(mx + 14, W - 250)) + 'px'; tip.style.top = Math.max(8, my - 56) + 'px'; tip.style.opacity = 1;
   return true;
 }
 canvas.addEventListener('pointerdown', e => {
-  if (e.pointerType !== 'touch' || current === 'field' || !S) return;
+  if (e.pointerType !== 'touch' || !hits) return;
   const rect = canvas.getBoundingClientRect(), mx = e.clientX - rect.left, my = e.clientY - rect.top;
   clearTimeout(tipTimer);
-  if (inspect(mx, my, 14)) tipTimer = setTimeout(() => { tip.style.opacity = 0; }, 4000);
+  if (townAt(mx, my, 12)) tipTimer = setTimeout(() => { tip.style.opacity = 0; }, 4000);
 });
 canvas.addEventListener('pointerleave', e => { if (e.pointerType === 'touch') return; tip.style.opacity = 0; });
 
